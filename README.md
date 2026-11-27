@@ -82,6 +82,40 @@ python -m streamlit run src\frontend\app.py
 
 A local warehouse replay on `data/sample/` (`USE_SAMPLE=1`, pyspark + delta-spark) is R46 (S6, Phase 6, Phase 7). It is not the Phase 3 path.
 
+## Ask the data (Phase 1 — Semantic LLM Chat)
+
+An optional natural-language Q&A page (`src/frontend/pages/6_Ask_the_data.py`) lets users ask questions in Vietnamese or English against `gold` and `dss`. **The LLM never computes numbers itself**: it maps the question to a tool call, Databricks SQL Warehouse computes the exact aggregates, and the LLM explains the returned table.
+
+### 1. Configure `DEEPSEEK_API_KEY`
+
+Uses the OpenAI-compatible SDK (`base_url="https://api.deepseek.com"`, model `deepseek-chat`). Provide the API key via one of the following (priority order):
+
+1. `.streamlit/secrets.toml` (gitignored):
+   ```toml
+   DEEPSEEK_API_KEY = "your-deepseek-key"
+   ENABLE_LLM_CHAT = true
+   ```
+2. Environment variable `DEEPSEEK_API_KEY` (PowerShell: `$env:DEEPSEEK_API_KEY = "your-deepseek-key"`).
+3. Local `.env` file copied from `.env.example` (gitignored). Never commit `.env` or `.streamlit/secrets.toml`.
+
+### 2. Enable or hide the page (`ENABLE_LLM_CHAT`)
+
+- By default (`ENABLE_LLM_CHAT=0` or unset), the page stays hidden and the 6-page dashboard is unchanged.
+- Set `ENABLE_LLM_CHAT=1` (or `true`) in `.streamlit/secrets.toml`, the environment, or `.env` to register **Ask the data** in navigation. While enabled, a sidebar **Ask the data** toggle also lets presenters show or hide the page live during demos without restarting Streamlit.
+
+### 3. Two-tier architecture & guardrails
+
+| Tier | UI badge | Tooling | Guarantees |
+|---|---|---|---|
+| **Tier 1 (Preferred)** | `Certified metric` | `query_metric(...)` → `src/semantic/sql_builder.py` + `src/semantic/semantic_layer.yaml` | Deterministic SQL for locked metrics (`GMV`, `cancel_rate`, `n_orders_placed`, `AOV`, `late_delivery_rate`, `n_orders_valid`) across `gold.fact_order` (order-level `cancel_rate`, `n_orders_placed`) and `gold.fact_order_item` (item/revenue/delivery metrics). Enforces locked denominators (`cancel_rate` divides by `n_orders_placed`; `AOV` divides by `n_orders_valid`), preserves `-1` unknown dimension members as `'Unknown'`, and rejects invalid dimension×fact combinations. |
+| **Tier 2 (Fallback)** | `Inferred` | `list_tables()`, `describe_table(name)`, `run_sql(query)` → `src/semantic/guardrails.py` | Parsed with `sqlglot` (Databricks dialect): `SELECT` only (blocks `DROP`/`UPDATE`/`DELETE`/`INSERT`/DDL), `gold` and `dss` schemas only, requires aggregation on order/item/customer tables so row-level data is never sent to the LLM, auto-appends/clamps `LIMIT 1000`, enforces a query timeout, and caps tool usage at **5 tool calls per question**. |
+
+### 4. Limitations
+
+- **One metric per `query_metric` request in Phase 1**: `sql_builder` builds one certified metric per call (`{metric, dimensions, filters, time_range, limit}`). Multi-metric questions (e.g., comparing `AOV` and `cancel_rate`) execute separate `query_metric` calls within the 5-tool-call limit.
+- **Fact-grain bus matrix**: `cancel_rate` and `n_orders_placed` run on `gold.fact_order` (preserving itemless canceled/unavailable orders) and therefore cannot be grouped by product or seller dimensions (`product_category`, `category_group`, `seller_id`, `region`, `seller_state`) in Tier 1; seller-assigned monthly cancellation is queried from `gold.fact_seller_monthly` via Tier 2 (`Inferred`).
+- **No interactive M1/M2 simulation tools yet**: What-if/goal-seeking tools belong to the next phase (read-only queries on `dss.seller_risk_score` and `dss.policy_scenario` use Tier 2).
+
 ## Repository layout
 
 ```
@@ -93,7 +127,8 @@ olist-dw-dss/
     ├── etl/               Databricks notebooks + olist_etl.job.yml
     ├── sql/               olap_queries/ and views/v_seller_features.sql
     ├── dss/               M1, M2, dss_job.py
-    ├── frontend/          Streamlit app.py and pages
+    ├── semantic/          semantic_layer.yaml, sql_builder, sqlglot guardrails, LLM tools
+    ├── frontend/          Streamlit app.py and pages (including optional 6_Ask_the_data.py)
     ├── notebooks/         profiling and sample builder
     └── tests/             pytest on insights/stats (not Phase 3 DoD)
 ```
