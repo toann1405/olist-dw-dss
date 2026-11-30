@@ -11,14 +11,20 @@
 | Mục | Nội dung |
 |---|---|
 | Phase hiện tại | Trước hạn 15/11: app Streamlit sáu trang (Home + bốn câu hỏi + Dữ liệu & phương pháp). Power BI là future work. T1 chốt 15/10/2026. X=10, N=40. Tháng chấm DSS 2018-08. Trang Ask the data là phần thêm trên nhánh `feature/llm-semantic-chat` |
-| Đang làm | Giao diện chat tiếng Việt cho Ask the data. R09 vẫn ◐. Không tick checkbox PLAN |
-| Blocker | Không |
-| Việc tiếp theo | Chưa push / chưa merge nhánh chat. Chạy lại job DSS để tab Độ tin cậy có số của warehouse vẫn là việc cũ |
-| Cập nhật | 30/11/2026 (chat Ask the data) |
+| Đang làm | Nhánh `perf/db-connection-reuse`: một connection SQL Warehouse dùng lại, có khóa luồng. R09 vẫn ◐. Không tick checkbox PLAN |
+| Blocker | Chưa đo thời gian thật trên warehouse (bảng trong `docs/perf/db_connection_perf.md` là chưa đo) |
+| Việc tiếp theo | Bật `DB_TIMING=1` và điền bảng trước/sau. Chưa push nhánh này |
+| Cập nhật | 30/11/2026 (connection SQL Warehouse) |
 
 ---
 
 ## Nhật ký
+
+### 30/11/2026 — Dùng lại một connection SQL Warehouse
+
+- **Đã làm:** `src/frontend/lib/db.py` giữ một connection (`st.cache_resource`, khóa cache là host, http_path, catalog; không đưa token vào khóa hay log). Mỗi câu mở cursor mới. Connection chết thì xóa cache và thử lại một lần; lỗi SQL không thử lại; `execute` chỉ thử lại khi lỗi xảy ra trước `cursor.execute`. `threadsafety = 1` nên dùng `threading.Lock`, không chạy song song câu KPI. `DB_TIMING=1` ghi log `olist.db`. Không sửa SQL, `queries.py`, trang, ETL. Không tick PLAN. Không đổi SPEC.
+- **Đã chạy:** `python -m pytest src/tests -q -m "not integration" -k "not sums_to_the_full_marketplace and not late_ship_by_region and not sul_gmv_matches"` → 114 passed, 15 deselected, 3 warnings in 4.36s. Không gọi warehouse.
+- **Chưa làm:** chưa đo connect_ms / execute_ms trên KPI. Số liệu trong `docs/perf/db_connection_perf.md` là chưa đo.
 
 ### 30/11/2026 — Chat Ask the data cho người dùng cuối
 
