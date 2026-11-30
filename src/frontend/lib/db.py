@@ -27,32 +27,17 @@ logger = logging.getLogger("olist.db")
 _CONN_LOCK = threading.Lock()
 _tls = threading.local()
 _TRUTHY = {"1", "true", "yes", "on"}
-_SQL_ERROR_HINTS = (
-    "parse_syntax",
-    "syntax error",
-    "analysisexception",
-    "table_or_view_not_found",
-    "unresolved",
-    "insufficient_permissions",
-    "permission_denied",
-    "permission denied",
-)
-_DEAD_SESSION_HINTS = (
+# Substrings only. Timeouts and the words "warehouse" / "socket" are not session death.
+_SESSION_INVALID_HINTS = (
     "invalid sessionhandle",
-    "session handle",
-    "session not found",
+    "invalid session handle",
     "session is closed",
+    "session closed",
     "session expired",
-    "invalid session",
-    "communication link failure",
     "connection reset",
     "broken pipe",
-    "warehouse",
-    "temporarily unavailable",
-    "socket",
-    "timed out",
-    "timeout",
 )
+_active_connection: dict[str, object] = {"key": None, "conn": None}
 
 
 def load_dotenv(path: Path) -> dict[str, str]:
@@ -248,86 +233,94 @@ def _log_timing(
     )
 
 
-def _exc_text(exc: BaseException) -> str:
-    return str(exc).lower()
-
-
-def _looks_like_sql_text(text: str) -> bool:
-    return any(hint in text for hint in _SQL_ERROR_HINTS)
-
-
-def _looks_like_dead_session(text: str) -> bool:
-    return any(hint in text for hint in _DEAD_SESSION_HINTS)
-
-
-def _is_sql_error(exc: BaseException) -> bool:
-    """Syntax, missing objects, and permission errors. These are not reconnect cases."""
-    try:
-        from databricks.sql.exc import (
-            DataError,
-            IntegrityError,
-            NotSupportedError,
-            ProgrammingError,
-            ServerOperationError,
-        )
-    except ImportError:
-        return False
-    if isinstance(exc, (ProgrammingError, IntegrityError, DataError, NotSupportedError)):
+def _is_timeout(exc: BaseException) -> bool:
+    if isinstance(exc, TimeoutError):
         return True
-    if isinstance(exc, ServerOperationError):
-        text = _exc_text(exc)
-        if _looks_like_dead_session(text) and not _looks_like_sql_text(text):
-            return False
-        return True
-    return False
+    text = str(exc).lower()
+    return "timed out" in text or "timeout" in text
 
 
-def _is_connection_failure(exc: BaseException) -> bool:
-    """Warehouse stopped, session expired, or the socket died."""
-    if isinstance(exc, (ConnectionError, TimeoutError, OSError)):
-        return True
-    if _is_sql_error(exc):
-        return False
-    try:
-        from databricks.sql.exc import InterfaceError, OperationalError, RequestError
-    except ImportError:
-        return _looks_like_dead_session(_exc_text(exc))
-    if isinstance(exc, (RequestError, InterfaceError, OperationalError)):
-        return True
-    return _looks_like_dead_session(_exc_text(exc))
+def _is_session_invalid(exc: BaseException) -> bool:
+    text = str(exc).lower()
+    return any(hint in text for hint in _SESSION_INVALID_HINTS)
 
 
 def _can_retry(exc: BaseException, stage: str, *, allow_after_execute: bool) -> bool:
-    """Reads may retry a dead session. INSERT retries only before the statement runs."""
-    if not _is_connection_failure(exc):
+    """Retry a failure before the statement, or a dead-session message on a read.
+
+    A timeout during execute or fetch is raised again. INSERT never retries
+    after ``cursor.execute`` has started. ``RequestError`` and
+    ``OperationalError`` are not retried just because of their type.
+    """
+    before_execute = stage in {"connect", "cursor"}
+    if not before_execute and not allow_after_execute:
         return False
-    if allow_after_execute:
+    if not before_execute and _is_timeout(exc):
+        return False
+    if before_execute:
         return True
-    return stage in {"connect", "cursor"}
+    return _is_session_invalid(exc)
+
+
+def _close_connection(conn) -> None:
+    """Close one connection. Log only when DB_TIMING is on, and never log the error text."""
+    try:
+        conn.close()
+    except Exception as exc:
+        if _timing_enabled():
+            _ensure_timing_logger()
+            logger.warning("db close failed type=%s", type(exc).__name__)
+        return
+    if _timing_enabled():
+        _ensure_timing_logger()
+        logger.info("db closed previous connection")
+
+
+def _forget_active() -> None:
+    _active_connection["key"] = None
+    _active_connection["conn"] = None
 
 
 @st.cache_resource(show_spinner=False)
-def get_connection(host: str, http_path: str, catalog: str):
-    """Return one shared connection for this host, HTTP path, and catalog.
-
-    The access token is read from settings inside this call. It is not a cache
-    argument, so it never becomes part of the Streamlit cache key.
-    ``catalog`` is not sent to ``connect``; it is in the key so a catalog
-    change drops the session.
-    """
+def _cached_connection(host: str, http_path: str, catalog: str):
+    """Open one session. The token is read here and is not a cache argument."""
     cfg = settings()
     cfg = {**cfg, "host": host, "http_path": http_path, "catalog": catalog}
     return _connect(cfg)
 
 
+def get_connection(host: str, http_path: str, catalog: str):
+    """Return the shared connection for this host, HTTP path, and catalog.
+
+    A different key closes the connection that was active before opening the
+    new one. ``catalog`` is not sent to ``connect``; it only separates sessions.
+    """
+    key = (host, http_path, catalog)
+    previous_key = _active_connection["key"]
+    previous = _active_connection["conn"]
+    if previous is not None and previous_key != key:
+        _close_connection(previous)
+        _forget_active()
+        _cached_connection.clear()
+    conn = _cached_connection(host, http_path, catalog)
+    _active_connection["key"] = key
+    _active_connection["conn"] = conn
+    return conn
+
+
+def _clear_connection_cache() -> None:
+    _forget_active()
+    _cached_connection.clear()
+
+
+get_connection.clear = _clear_connection_cache  # type: ignore[attr-defined]
+
+
 def _reset_connection(conn=None) -> None:
-    """Drop the cached session. Used only by the reconnect path."""
+    """Drop the cached session. Used only by the reconnect path, under the lock."""
     if conn is not None:
-        try:
-            conn.close()
-        except Exception:
-            logger.warning("db close failed type=%s", type(conn).__name__)
-    get_connection.clear()
+        _close_connection(conn)
+    _clear_connection_cache()
 
 
 def _borrow() -> tuple[object, float]:
@@ -339,27 +332,27 @@ def _borrow() -> tuple[object, float]:
 
 
 def _run_locked(work: Callable, *, allow_after_execute: bool):
-    """Run `work(conn, stage)` under the connection lock, with one reconnect."""
-    for attempt in (1, 2):
-        stage = {"name": "connect"}
-        conn = None
-        connect_ms: float | None = None
-        try:
-            with _CONN_LOCK:
+    """Run `work(conn, stage)` under the lock. One dead-session retry stays inside it."""
+    with _CONN_LOCK:
+        for attempt in (1, 2):
+            stage = {"name": "connect"}
+            conn = None
+            try:
                 conn, connect_ms = _borrow()
                 stage["name"] = "cursor"
                 return work(conn, stage), connect_ms
-        except Exception as exc:
-            if attempt == 1 and _can_retry(exc, stage["name"], allow_after_execute=allow_after_execute):
-                logger.warning(
-                    "db reconnect type=%s stage=%s",
-                    type(exc).__name__,
-                    stage["name"],
-                )
-                with _CONN_LOCK:
+            except Exception as exc:
+                if attempt == 1 and _can_retry(
+                    exc, stage["name"], allow_after_execute=allow_after_execute
+                ):
+                    logger.warning(
+                        "db reconnect type=%s stage=%s",
+                        type(exc).__name__,
+                        stage["name"],
+                    )
                     _reset_connection(conn)
-                continue
-            raise
+                    continue
+                raise
     raise RuntimeError("db retry ended without a result")
 
 

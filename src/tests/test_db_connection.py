@@ -54,6 +54,7 @@ class _Conn:
 
     def close(self):
         self.closed = True
+        self.closed_while_locked = db._CONN_LOCK.locked()
 
 
 @pytest.fixture
@@ -133,6 +134,8 @@ def test_token_is_not_part_of_the_connection_key(warehouse, monkeypatch):
     monkeypatch.setenv("DATABRICKS_HOST", "other.example")
     db.query_uncached("SELECT 3", ())
     assert len(made) == 2
+    assert made[0].closed is True
+    assert made[1].closed is False
 
 
 def test_dead_connection_reconnects_once(warehouse):
@@ -152,6 +155,89 @@ def test_dead_connection_reconnects_once(warehouse):
     assert list(frame["n"]) == [7]
     assert len(made) == 2
     assert made[0].closed is True
+
+
+class _LockProbe:
+    def __init__(self, inner):
+        self._inner = inner
+        self.acquires = 0
+        self.releases = 0
+
+    def __enter__(self):
+        self._inner.acquire()
+        self.acquires += 1
+        return self
+
+    def __exit__(self, exc_type, exc, tb):
+        self.releases += 1
+        self._inner.release()
+        return False
+
+    def locked(self):
+        return self._inner.locked()
+
+
+def test_execute_stage_timeout_is_not_retried(warehouse):
+    from databricks.sql.exc import RequestError
+
+    made, install = warehouse
+    install(lambda: _Conn(fail_execute=TimeoutError("timed out")))
+    with pytest.raises(TimeoutError):
+        db.query_uncached("SELECT 1", ())
+    assert len(made) == 1
+
+    db.get_connection.clear()
+    made.clear()
+    install(lambda: _Conn(fail_execute=RequestError("operation timed out")))
+    with pytest.raises(RequestError):
+        db.query_uncached("SELECT 1", ())
+    assert len(made) == 1
+
+    db.get_connection.clear()
+    made.clear()
+    install(lambda: _Conn(fail_execute=RequestError("http 500 from gateway")))
+    with pytest.raises(RequestError):
+        db.query_uncached("SELECT 1", ())
+    assert len(made) == 1
+
+
+def test_session_invalid_retries_once_while_lock_is_held(warehouse, monkeypatch):
+    from databricks.sql.exc import RequestError
+
+    made, install = warehouse
+    state = {"n": 0}
+
+    def factory():
+        state["n"] += 1
+        if state["n"] == 1:
+            return _Conn(fail_execute=RequestError("invalid session handle"))
+        return _Conn(rows=((4,),))
+
+    install(factory)
+    probe = _LockProbe(db._CONN_LOCK)
+    monkeypatch.setattr(db, "_CONN_LOCK", probe)
+    frame = db.query_uncached("SELECT 1", ())
+    assert list(frame["n"]) == [4]
+    assert len(made) == 2
+    assert made[0].closed is True
+    assert made[0].closed_while_locked is True
+    assert probe.acquires == 1
+    assert probe.releases == 1
+
+
+def test_key_change_closes_old_connection(warehouse, monkeypatch, caplog):
+    made, _install = warehouse
+    monkeypatch.setenv("DB_TIMING", "1")
+    db.query_uncached("SELECT 1", ())
+    monkeypatch.setenv("UC_CATALOG", "other_catalog")
+    with caplog.at_level(logging.INFO, logger="olist.db"):
+        db.query_uncached("SELECT 2", ())
+    assert len(made) == 2
+    assert made[0].closed is True
+    assert made[1].closed is False
+    text = _log_text(caplog)
+    assert "db closed previous connection" in text
+    assert TOKEN not in text
 
 
 def test_sql_error_is_not_retried(warehouse):
