@@ -10,15 +10,21 @@
 
 | Mục | Nội dung |
 |---|---|
-| Phase hiện tại | Trước hạn 15/11: app Streamlit sáu trang (Home + bốn câu hỏi + Dữ liệu & phương pháp). Power BI là future work. T1 chốt 15/10/2026. X=10, N=40. Tháng chấm DSS 2018-08 |
-| Đang làm | Branch `feat/policy-review`: chữ sidebar Streamlit kem trên navy. R09 vẫn ◐. Checkbox PLAN Phase 4/5 chưa tick |
+| Phase hiện tại | Trước hạn 15/11: app Streamlit sáu trang (Home + bốn câu hỏi + Dữ liệu & phương pháp). Power BI là future work. T1 chốt 15/10/2026. X=10, N=40. Tháng chấm DSS 2018-08. Trang Ask the data là phần thêm trên nhánh `feature/llm-semantic-chat` |
+| Đang làm | Giao diện chat tiếng Việt cho Ask the data. R09 vẫn ◐. Không tick checkbox PLAN |
 | Blocker | Không |
-| Việc tiếp theo | Chạy lại job DSS để tab Độ tin cậy có số của warehouse. Chưa mở PR. Báo cáo PDF và slide vẫn còn |
-| Cập nhật | 13/11/2026 (chữ sidebar kem trên navy) |
+| Việc tiếp theo | Chưa push / chưa merge nhánh chat. Chạy lại job DSS để tab Độ tin cậy có số của warehouse vẫn là việc cũ |
+| Cập nhật | 30/11/2026 (chat Ask the data) |
 
 ---
 
 ## Nhật ký
+
+### 30/11/2026 — Chat Ask the data cho người dùng cuối
+
+- **Đã làm:** Trang Ask the data thành hội thoại (`st.chat_message`, `st.chat_input`). Câu trả lời là đoạn tiếng Việt, badge Certified/Inferred, bảng hoặc biểu đồ gọn; SQL, định nghĩa YAML và metadata nằm trong "Xem chi tiết". Sidebar có "Cuộc trò chuyện mới", phạm vi trợ lý, và "Chế độ dev" tắt sẵn. Prompt cấm tiêu đề Markdown; UI hạ `#`/`##`/`###` thành chữ đậm và CSS chỉ trong bubble chat. `ask_data`, tool và `sql_builder` giữ nguyên. Không tick PLAN. Không đổi SPEC §2 hay §10.
+- **Đã chạy:** `python -m pytest src/tests/test_ask_chat.py src/tests/test_semantic.py -q -m "not integration"` → 65 passed, 12 deselected, 3 warnings in 2.81s. Không gọi DeepSeek hay Databricks trong pytest. Đã mở trang chat local và khung trước/sau cùng một câu GMV theo vùng: trước có H1/H2, sau còn đoạn chữ ~15.2px, badge và bảng `R$ 1.234.567`.
+- **Chưa làm:** không push, không merge. Không chạy câu hỏi thật lên warehouse trong phiên này.
 
 ### 13/11/2026 — Chữ sidebar kem trên navy
 

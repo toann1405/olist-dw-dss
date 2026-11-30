@@ -1,0 +1,451 @@
+version: "1.1"
+description: >
+  Certified semantic layer for the Olist E-Commerce Data Warehouse (2016-09 to 2018-10).
+  All Tier-1 metrics are evaluated on Unity Catalog Gold star-schema tables so the LLM
+  never computes numbers itself.
+  Grain & denominator contract:
+    - Order-level cancellation metrics (cancel_rate, n_orders_placed) use gold.fact_order
+      so canceled/unavailable orders with zero items (767 of 1,234 canceled/unavailable orders)
+      are preserved in both numerator and denominator.
+    - Item/revenue/fulfillment metrics (gmv, aov, n_orders_valid, late_delivery_rate) use
+      gold.fact_order_item joined to gold.fact_order.
+    - cancel_rate divides by n_orders_placed (all placed orders across every status on fact_order),
+      whereas AOV divides by n_orders_valid (distinct valid orders excluding 'canceled' and 'unavailable').
+    - Unknown dimension members (-1) are NEVER filtered out; INNER JOINs retain them and
+      render them under the 'Unknown' label.
+
+defaults:
+  catalog: olist_catalog
+  gold_schema: gold
+  dss_schema: dss
+  snapshot_date: "2018-10-17"
+  as_of_month: "2018-08"
+  default_limit: 100
+  max_limit: 1000
+
+facts:
+  gold.fact_order_item:
+    table: "{catalog}.{gold}.fact_order_item"
+    alias: i
+    grain: "One row per order item (order_id, order_item_id)"
+    base_joins:
+      - key: fact_order
+        join_type: INNER JOIN
+        table: "{catalog}.{gold}.fact_order"
+        alias: o
+        "on": "i.order_id = o.order_id"
+      - key: dim_order_status
+        join_type: INNER JOIN
+        table: "{catalog}.{gold}.dim_order_status"
+        alias: st
+        "on": "o.order_status_key = st.order_status_key"
+      - key: dim_date
+        join_type: INNER JOIN
+        table: "{catalog}.{gold}.dim_date"
+        alias: d
+        "on": "i.purchase_date_key = d.date_key"
+
+  gold.fact_order:
+    table: "{catalog}.{gold}.fact_order"
+    alias: o
+    grain: "One row per order (order_id), including orders with zero items"
+    base_joins:
+      - key: dim_order_status
+        join_type: INNER JOIN
+        table: "{catalog}.{gold}.dim_order_status"
+        alias: st
+        "on": "o.order_status_key = st.order_status_key"
+      - key: dim_date
+        join_type: INNER JOIN
+        table: "{catalog}.{gold}.dim_date"
+        alias: d
+        "on": "o.purchase_date_key = d.date_key"
+
+metrics:
+  gmv:
+    name: GMV
+    aliases:
+      - gmv
+      - GMV
+      - gross_merchandise_value
+    description: >
+      Gross Merchandise Value: sum of item price (SUM(price)) excluding canceled and
+      unavailable orders. Shipping freight (freight_value) is NOT included. Additive
+      across every supported dimension because price is recorded per order item.
+    sql_expression: >-
+      COALESCE(SUM(CASE
+        WHEN st.order_status IS NULL OR st.order_status NOT IN ('canceled', 'unavailable')
+          THEN i.price
+      END), 0)
+    base_table: gold.fact_order_item
+    grain: "Order-item transaction grain (order_id, order_item_id) joined to fact_order and dim_order_status"
+    mandatory_filters:
+      - "(st.order_status IS NULL OR st.order_status NOT IN ('canceled', 'unavailable'))"
+    unit: BRL
+    denominator_note: "Additive currency sum (no denominator). Excludes canceled and unavailable orders; excludes freight."
+
+  n_orders_valid:
+    name: n_orders_valid
+    aliases:
+      - n_orders_valid
+      - valid_orders
+    description: >
+      Count of distinct valid orders (excluding 'canceled' and 'unavailable') that contain
+      items in gold.fact_order_item. Serves as the denominator of AOV (distinct from
+      n_orders_placed on gold.fact_order, which is the denominator of cancel_rate).
+      Multi-seller / multi-category attribution note: one order can contain items from
+      several sellers or categories (1,278 multi-seller orders in Olist), so when grouped
+      by seller_id, region, seller_state, product_category, or category_group, an order is
+      counted once in each participating group ("valid orders containing items from this
+      seller/category") and group counts do not sum to the marketplace total.
+    sql_expression: >-
+      COUNT(DISTINCT CASE
+        WHEN st.order_status IS NULL OR st.order_status NOT IN ('canceled', 'unavailable')
+          THEN i.order_id
+      END)
+    base_table: gold.fact_order_item
+    grain: "Distinct valid order_id across gold.fact_order_item joined to fact_order and dim_order_status"
+    mandatory_filters:
+      - "(st.order_status IS NULL OR st.order_status NOT IN ('canceled', 'unavailable'))"
+    unit: orders
+    denominator_note: "Count metric (no denominator). Serves as the denominator of AOV."
+
+  n_orders_placed:
+    name: n_orders_placed
+    aliases:
+      - n_orders_placed
+      - placed_orders
+    description: >
+      Count of all placed distinct orders across every order_status (including 'canceled',
+      'unavailable', and orders with zero items) on gold.fact_order. Serves as the
+      denominator of cancel_rate. Cannot be grouped by seller or product dimensions on
+      fact_order because 767 of 1,234 canceled/unavailable orders have no items or seller.
+    sql_expression: "COUNT(DISTINCT o.order_id)"
+    base_table: gold.fact_order
+    grain: "One row per order (order_id) on gold.fact_order across all statuses"
+    mandatory_filters: []
+    unit: orders
+    denominator_note: "All placed orders across every status on gold.fact_order; denominator of cancel_rate."
+
+  aov:
+    name: AOV
+    aliases:
+      - aov
+      - AOV
+      - average_order_value
+    description: >
+      Average Order Value: GMV divided by n_orders_valid (distinct valid orders excluding
+      'canceled' and 'unavailable'). Freight is excluded.
+      Explicit denominator difference: AOV divides by n_orders_valid (valid orders only),
+      whereas cancel_rate divides by n_orders_placed (all placed orders on fact_order).
+      Multi-seller attribution note: when grouped by seller_id, region, or seller_state,
+      the numerator sums only that seller group's item prices while the denominator counts
+      distinct valid orders containing at least one item from that seller group (so for a
+      seller, AOV represents average seller revenue per participating valid order).
+    numerator:
+      name: gmv
+      sql_expression: >-
+        SUM(CASE
+          WHEN st.order_status IS NULL OR st.order_status NOT IN ('canceled', 'unavailable')
+            THEN i.price
+        END)
+    denominator:
+      name: n_orders_valid
+      description: "Distinct valid orders excluding 'canceled' and 'unavailable' (NOT n_orders_placed)"
+      sql_expression: >-
+        COUNT(DISTINCT CASE
+          WHEN st.order_status IS NULL OR st.order_status NOT IN ('canceled', 'unavailable')
+            THEN i.order_id
+        END)
+    sql_expression: >-
+      CASE
+        WHEN COUNT(DISTINCT CASE
+          WHEN st.order_status IS NULL OR st.order_status NOT IN ('canceled', 'unavailable')
+            THEN i.order_id
+        END) > 0
+          THEN SUM(CASE
+            WHEN st.order_status IS NULL OR st.order_status NOT IN ('canceled', 'unavailable')
+              THEN i.price
+          END) / COUNT(DISTINCT CASE
+            WHEN st.order_status IS NULL OR st.order_status NOT IN ('canceled', 'unavailable')
+              THEN i.order_id
+          END)
+      END
+    base_table: gold.fact_order_item
+    grain: "Order-level ratio recomputed from item price sum over distinct valid order_id (never sum or average pre-computed AOV)"
+    mandatory_filters:
+      - "(st.order_status IS NULL OR st.order_status NOT IN ('canceled', 'unavailable'))"
+    unit: BRL
+    denominator_note: "Denominator is n_orders_valid (excludes canceled/unavailable), unlike cancel_rate which uses n_orders_placed."
+
+  cancel_rate:
+    name: cancel_rate
+    aliases:
+      - cancel_rate
+      - cancellation_rate
+    description: >
+      Marketplace order cancellation/unavailability rate on gold.fact_order: distinct orders
+      with order_status in ('canceled', 'unavailable') divided by n_orders_placed (all placed
+      distinct orders across every status, including the 767 canceled/unavailable orders that
+      have zero items).
+      Explicit denominator difference: cancel_rate divides by n_orders_placed (includes
+      canceled and unavailable orders), whereas AOV divides by n_orders_valid (excludes them).
+      Seller attribution note: order-level cancel_rate on gold.fact_order is available by
+      order-level dimensions (month, year, customer_state, customer_region) only; seller
+      dimensions (seller_id, region, seller_state) are disallowed on fact_order because
+      unassigned canceled/unavailable orders have no seller. For item-assigned seller
+      cancellation ("share of orders containing this seller's items that were canceled"),
+      query gold.fact_seller_monthly (SUM(cancel_count) / SUM(n_orders_placed)) via Tier 2,
+      noting multi-seller orders count once per participating seller.
+    numerator:
+      name: cancel_count
+      sql_expression: >-
+        COUNT(DISTINCT CASE
+          WHEN st.order_status IN ('canceled', 'unavailable')
+            THEN o.order_id
+        END)
+    denominator:
+      name: n_orders_placed
+      description: "All placed distinct orders on gold.fact_order across every status, including itemless canceled/unavailable orders (NOT n_orders_valid)"
+      sql_expression: "COUNT(DISTINCT o.order_id)"
+    sql_expression: >-
+      CASE
+        WHEN COUNT(DISTINCT o.order_id) > 0
+          THEN CAST(COUNT(DISTINCT CASE
+            WHEN st.order_status IN ('canceled', 'unavailable')
+              THEN o.order_id
+          END) AS DOUBLE) / COUNT(DISTINCT o.order_id)
+      END
+    base_table: gold.fact_order
+    grain: "One row per order (order_id) on gold.fact_order joined to dim_order_status and dim_date"
+    mandatory_filters: []
+    unit: ratio
+    denominator_note: "Denominator is n_orders_placed on gold.fact_order (all 99,441 placed orders), unlike AOV which uses n_orders_valid."
+
+  late_delivery_rate:
+    name: late_delivery_rate
+    aliases:
+      - late_delivery_rate
+    description: >
+      Customer late delivery rate: distinct eligible orders delivered after the estimated
+      delivery date (late_delivery_flag = 1) divided by distinct eligible orders with a
+      non-null late_delivery_flag (excludes canceled/unavailable orders and orders missing
+      official delivery or estimated dates).
+      Multi-seller attribution note: late_delivery_flag is an order-level milestone copied
+      onto each item; when grouped by seller_id, region, or seller_state, a multi-seller
+      order is counted once in each participating seller group ("share of eligible orders
+      containing this seller's items that were delivered late to the customer").
+    numerator:
+      name: late_delivery_count
+      sql_expression: >-
+        COUNT(DISTINCT CASE
+          WHEN i.late_delivery_flag = 1
+            THEN i.order_id
+        END)
+    denominator:
+      name: late_delivery_eligible
+      description: "Distinct orders with late_delivery_flag IS NOT NULL (excludes canceled/unavailable and missing delivery dates)"
+      sql_expression: >-
+        COUNT(DISTINCT CASE
+          WHEN i.late_delivery_flag IS NOT NULL
+            THEN i.order_id
+        END)
+    sql_expression: >-
+      CASE
+        WHEN COUNT(DISTINCT CASE WHEN i.late_delivery_flag IS NOT NULL THEN i.order_id END) > 0
+          THEN CAST(COUNT(DISTINCT CASE WHEN i.late_delivery_flag = 1 THEN i.order_id END) AS DOUBLE)
+            / COUNT(DISTINCT CASE WHEN i.late_delivery_flag IS NOT NULL THEN i.order_id END)
+      END
+    base_table: gold.fact_order_item
+    grain: "Order-level ratio recomputed from distinct order_id using late_delivery_flag (copy of fact_order.late_flag; never sum across items)"
+    mandatory_filters:
+      - "i.late_delivery_flag IS NOT NULL"
+    unit: ratio
+    denominator_note: "Denominator is late_delivery_eligible (distinct orders where late_delivery_flag IS NOT NULL)."
+
+dimensions:
+  month:
+    name: month
+    description: "Purchase month in YYYY-MM format (renders 'Unknown' when purchase_date_key is -1)."
+    sql_expression: "COALESCE(m.year_month, 'Unknown')"
+    filter_expression: "COALESCE(m.year_month, 'Unknown')"
+    table: gold.dim_month
+    alias: m
+    value_type: string
+    is_time: true
+    join_paths:
+      gold.fact_order_item:
+        - key: dim_date
+          join_type: INNER JOIN
+          table: "{catalog}.{gold}.dim_date"
+          alias: d
+          "on": "i.purchase_date_key = d.date_key"
+        - key: dim_month
+          join_type: INNER JOIN
+          table: "{catalog}.{gold}.dim_month"
+          alias: m
+          "on": "COALESCE(d.month_key, -1) = m.month_key"
+      gold.fact_order:
+        - key: dim_date
+          join_type: INNER JOIN
+          table: "{catalog}.{gold}.dim_date"
+          alias: d
+          "on": "o.purchase_date_key = d.date_key"
+        - key: dim_month
+          join_type: INNER JOIN
+          table: "{catalog}.{gold}.dim_month"
+          alias: m
+          "on": "COALESCE(d.month_key, -1) = m.month_key"
+    mandatory_filters: []
+
+  year:
+    name: year
+    description: "Purchase calendar year (2016, 2017, 2018; renders 'Unknown' when purchase_date_key is -1)."
+    sql_expression: "COALESCE(CAST(d.year AS STRING), 'Unknown')"
+    filter_expression: "d.year"
+    table: gold.dim_date
+    alias: d
+    value_type: int
+    is_time: true
+    join_paths:
+      gold.fact_order_item:
+        - key: dim_date
+          join_type: INNER JOIN
+          table: "{catalog}.{gold}.dim_date"
+          alias: d
+          "on": "i.purchase_date_key = d.date_key"
+      gold.fact_order:
+        - key: dim_date
+          join_type: INNER JOIN
+          table: "{catalog}.{gold}.dim_date"
+          alias: d
+          "on": "o.purchase_date_key = d.date_key"
+    mandatory_filters: []
+
+  customer_state:
+    name: customer_state
+    description: "Customer 2-letter Brazilian state code (UF, e.g. SP, RJ, MG; 'Unknown' if missing) on gold.fact_order.customer_state_code."
+    sql_expression: "COALESCE(o.customer_state_code, 'Unknown')"
+    filter_expression: "COALESCE(o.customer_state_code, 'Unknown')"
+    table: gold.fact_order
+    alias: o
+    value_type: string
+    is_time: false
+    join_paths:
+      gold.fact_order_item:
+        - key: fact_order
+          join_type: INNER JOIN
+          table: "{catalog}.{gold}.fact_order"
+          alias: o
+          "on": "i.order_id = o.order_id"
+      gold.fact_order: []
+    mandatory_filters: []
+
+  customer_region:
+    name: customer_region
+    description: "Customer IBGE macro-region (Sudeste, Sul, Nordeste, Centro-Oeste, Norte; 'Unknown' if missing) on gold.fact_order.customer_region_name."
+    sql_expression: "COALESCE(o.customer_region_name, 'Unknown')"
+    filter_expression: "COALESCE(o.customer_region_name, 'Unknown')"
+    table: gold.fact_order
+    alias: o
+    value_type: string
+    is_time: false
+    join_paths:
+      gold.fact_order_item:
+        - key: fact_order
+          join_type: INNER JOIN
+          table: "{catalog}.{gold}.fact_order"
+          alias: o
+          "on": "i.order_id = o.order_id"
+      gold.fact_order: []
+    mandatory_filters: []
+
+  region:
+    name: region
+    description: "Seller IBGE macro-region (Sudeste, Sul, Nordeste, Centro-Oeste, Norte; 'Unknown' on unknown member -1 or unmapped state) on gold.dim_seller.region_name. Available on gold.fact_order_item only."
+    sql_expression: "COALESCE(s.region_name, 'Unknown')"
+    filter_expression: "COALESCE(s.region_name, 'Unknown')"
+    table: gold.dim_seller
+    alias: s
+    value_type: string
+    is_time: false
+    join_paths:
+      gold.fact_order_item:
+        - key: dim_seller
+          join_type: INNER JOIN
+          table: "{catalog}.{gold}.dim_seller"
+          alias: s
+          "on": "i.seller_key = s.seller_key"
+    mandatory_filters: []
+
+  seller_state:
+    name: seller_state
+    description: "Seller 2-letter Brazilian state code (UF, e.g. SP, PR, MG; 'Unknown' on unknown member -1) on gold.dim_seller.state_code. Available on gold.fact_order_item only."
+    sql_expression: "COALESCE(s.state_code, 'Unknown')"
+    filter_expression: "COALESCE(s.state_code, 'Unknown')"
+    table: gold.dim_seller
+    alias: s
+    value_type: string
+    is_time: false
+    join_paths:
+      gold.fact_order_item:
+        - key: dim_seller
+          join_type: INNER JOIN
+          table: "{catalog}.{gold}.dim_seller"
+          alias: s
+          "on": "i.seller_key = s.seller_key"
+    mandatory_filters: []
+
+  product_category:
+    name: product_category
+    description: "English product category name on gold.dim_product.category_en ('Unknown' on unknown member -1 or missing category). Available on gold.fact_order_item only."
+    sql_expression: "COALESCE(p.category_en, 'Unknown')"
+    filter_expression: "COALESCE(p.category_en, 'Unknown')"
+    table: gold.dim_product
+    alias: p
+    value_type: string
+    is_time: false
+    join_paths:
+      gold.fact_order_item:
+        - key: dim_product
+          join_type: INNER JOIN
+          table: "{catalog}.{gold}.dim_product"
+          alias: p
+          "on": "i.product_key = p.product_key"
+    mandatory_filters: []
+
+  category_group:
+    name: category_group
+    description: "Consolidated product category group (8 groups plus 'Unknown') on gold.dim_product.category_group. Available on gold.fact_order_item only."
+    sql_expression: "COALESCE(p.category_group, 'Unknown')"
+    filter_expression: "COALESCE(p.category_group, 'Unknown')"
+    table: gold.dim_product
+    alias: p
+    value_type: string
+    is_time: false
+    join_paths:
+      gold.fact_order_item:
+        - key: dim_product
+          join_type: INNER JOIN
+          table: "{catalog}.{gold}.dim_product"
+          alias: p
+          "on": "i.product_key = p.product_key"
+    mandatory_filters: []
+
+  seller_id:
+    name: seller_id
+    description: "Natural seller identifier on gold.dim_seller.seller_id ('Unknown' on unknown member -1). Available on gold.fact_order_item only."
+    sql_expression: "COALESCE(s.seller_id, 'Unknown')"
+    filter_expression: "COALESCE(s.seller_id, 'Unknown')"
+    table: gold.dim_seller
+    alias: s
+    value_type: string
+    is_time: false
+    join_paths:
+      gold.fact_order_item:
+        - key: dim_seller
+          join_type: INNER JOIN
+          table: "{catalog}.{gold}.dim_seller"
+          alias: s
+          "on": "i.seller_key = s.seller_key"
+    mandatory_filters: []

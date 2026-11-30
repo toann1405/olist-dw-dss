@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import importlib
 import sys
 from pathlib import Path
 
@@ -17,6 +18,7 @@ from lib import db, queries
 from lib.stats import DENSE_FROM, DENSE_TO
 from lib.ui import ALL, CREAM, default_filters, filters, inject_sidebar_css
 from pages import home, kpi, method, olap, policy, seller_risk
+from src.semantic.llm_client import is_llm_chat_enabled
 
 
 def _labels(frame, column: str) -> list[str]:
@@ -108,7 +110,7 @@ def render_sidebar() -> None:
     filters_off = False
     try:
         path = str(st.context.url).rstrip("/")
-        filters_off = path.endswith(("/olap", "/risk", "/policy", "/method"))
+        filters_off = path.endswith(("/olap", "/risk", "/policy", "/method", "/ask"))
     except Exception:
         filters_off = False
     if filters_off:
@@ -216,28 +218,41 @@ def main() -> None:
             url_path="method",
         ),
     }
+    show_ask_page = False
+    if is_llm_chat_enabled():
+        show_ask_page = st.sidebar.toggle(
+            "Ask the data",
+            value=True,
+            key="demo_show_llm_chat",
+            help="Show or hide the Ask the data page during demos (ENABLE_LLM_CHAT).",
+        )
+    if show_ask_page:
+        ask_page = importlib.import_module("pages.6_Ask_the_data")
+        pages["ask"] = st.Page(
+            ask_page.render,
+            title="Ask the data",
+            icon=":material/chat:",
+            url_path="ask",
+        )
     st.session_state["nav_pages"] = pages
+    nav_keys = ["home", "kpi", "olap", "risk", "policy", "method"]
+    if show_ask_page:
+        nav_keys.append("ask")
     if hasattr(st, "navigation"):
-        st.navigation(
-            [
-                pages["home"],
-                pages["kpi"],
-                pages["olap"],
-                pages["risk"],
-                pages["policy"],
-                pages["method"],
-            ]
-        ).run()
+        st.navigation([pages[key] for key in nav_keys]).run()
         return
-    choice = st.sidebar.radio("Trang", ("home", "kpi", "olap", "risk", "policy", "method"))
-    {
+    choice = st.sidebar.radio("Trang", tuple(nav_keys))
+    page_modules = {
         "home": home,
         "kpi": kpi,
         "olap": olap,
         "risk": seller_risk,
         "policy": policy,
         "method": method,
-    }[choice].render()
+    }
+    if show_ask_page:
+        page_modules["ask"] = ask_page
+    page_modules[choice].render()
 
 
 if __name__ == "__main__":
