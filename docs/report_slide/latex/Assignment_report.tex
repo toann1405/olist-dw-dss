@@ -1,6 +1,6 @@
 \documentclass[a4paper]{article}
 \usepackage[utf8]{inputenc}
-\usepackage{vntex}
+\usepackage[utf8]{vntex}
 %\usepackage[english,vietnam]{babel}
 
 %\usepackage[utf8]{inputenc}
@@ -26,7 +26,7 @@
 \usepackage{epsfig}
 \usepackage{tikz}
 \usepackage{listings}
-\usetikzlibrary{arrows,snakes,backgrounds}
+\usetikzlibrary{arrows,decorations.pathmorphing,backgrounds}
 \usepackage{hyperref}
 \hypersetup{urlcolor=blue,linkcolor=black,citecolor=black,colorlinks=true} 
 %\usepackage{pstcol} 								% PSTricks with the standard color package
@@ -114,6 +114,7 @@
 
 \begin{document}
 
+\hypersetup{pageanchor=false}
 \begin{titlepage}
 \thispagestyle{empty}
 \everymath{}%
@@ -155,7 +156,7 @@ KHOA KHOA HỌC VÀ KỸ THUẬT MÁY TÍNH\par
 \textbf{GVHD:} & Đỗ Thanh Thái & \\
 \textbf{Nhóm:} & 18 & \\
 \textbf{Sinh viên thực hiện:} & Nguyễn Đức Toàn & 2313485 \\
- & Phạm Quan Thành & 2313138 \\
+ & Phạm Quang Thành & 2313138 \\
  & Trần Đăng Khoa & 2311643 \\
 \end{tabular}\par
 
@@ -163,6 +164,7 @@ KHOA KHOA HỌC VÀ KỸ THUẬT MÁY TÍNH\par
 
 {\normalsize TP. HỒ CHÍ MINH, THÁNG 11/2026\par}
 \end{titlepage}
+\hypersetup{pageanchor=true}
 
 
 \thispagestyle{empty}
@@ -194,8 +196,8 @@ KHOA KHOA HỌC VÀ KỸ THUẬT MÁY TÍNH\par
 \textbf{MSSV} & \textbf{Họ và tên} & \textbf{Vai trò / Công việc phụ trách} & \textbf{Đóng góp (\%)} \\
 \midrule
 2313485 & Nguyễn Đức Toàn & Thiết kế kho dữ liệu, ETL, viết báo cáo & 100 \\
-2313138 & Phạm Quan Thành & Xây dựng dashboard, phân tích OLAP, viết báo cáo & 100 \\
-2311643 & Trần Đăng Khoa  & Xây dựng DSS, mô hình M1 và M2 & 100 \\
+2313138 & Phạm Quang Thành & Xây dựng dashboard, phân tích OLAP, viết báo cáo & 100 \\
+2311643 & Trần Đăng Khoa  & Xây dựng DSS, mô hình M1 và M2, viết báo cáo & 100 \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -501,7 +503,7 @@ Nguồn giao dịch là bộ \textit{Olist Brazilian E-Commerce} trên Kaggle. T
 \subsection{Profiling và vấn đề chất lượng dữ liệu}
 \label{subsec:3_2}
 
-Kiểm tra chất lượng trên toàn bộ tệp nguồn cho thấy các vấn đề sau. Geolocation có nhiều dòng trên cùng tiền tố zip và có điểm ngoài khung Brazil. Tên thành phố lệch dấu. Một phần sản phẩm thiếu danh mục hoặc thiếu bản dịch. Mốc thời gian của đơn thiếu hoặc đảo thứ tự. Review trùng khóa, và có \texttt{review\_id} gắn nhiều đơn. Thanh toán có giá trị lạ: \texttt{not\_defined} 3 dòng, \texttt{payment\_value} bằng 0 có 9 dòng, \texttt{payment\_installments} bằng 0 có 2 dòng, và 387/98.665 đơn lệch $\lvert \textit{price} + \textit{freight} - \textit{payment} \rvert > 0{,}01$. Cửa sổ mua hàng có sáu tháng thưa. Trong 98.666 đơn có dòng hàng, 1.278 đơn (1,2953\%) thuộc hơn một người bán; không có dòng hàng mồ côi. Bảng đầy đủ các vấn đề và hướng xử lý nằm ở Phụ lục~\hyperref[pl:3]{PL.3}.
+Kiểm tra chất lượng trên toàn bộ tệp nguồn cho thấy các vấn đề sau. Geolocation có nhiều dòng trên cùng tiền tố zip và có điểm ngoài khung Brazil. Tên thành phố lệch dấu. Một phần sản phẩm thiếu danh mục hoặc thiếu bản dịch. Mốc thời gian của đơn thiếu hoặc đảo thứ tự. Review trùng khóa, và có \texttt{review\_id} gắn nhiều đơn. Thanh toán có giá trị lạ: \texttt{not\_defined} 3 dòng, \texttt{payment\_value} bằng 0 có 9 dòng, \texttt{payment\_installments} bằng 0 có 2 dòng, và 387/98.665 đơn lệch $\lvert \textit{price} + \textit{freight} - \textit{payment} \rvert > 0{,}01$. Cửa sổ mua hàng có sáu tháng thưa. Trong 98.666 đơn có dòng hàng, 1.278 đơn (1,2953\%) thuộc hơn một người bán; không có dòng hàng mồ côi.
 
 Xét số đơn theo tháng mua, sáu tháng thưa, đều dưới 1.000 đơn, là 2016-09 (4 đơn), 2016-10 (324), 2016-12 (1), 2017-01 (800), 2018-09 (16) và 2018-10 (4). Không có tháng 2016-11. Cả 25 tháng có đơn được giữ trong kho; 19 tháng đạt ít nhất 1.000 đơn và liền nhau từ 2017-02 đến 2018-08. Bảng~\ref{tab:profiling_issues} chọn năm vấn đề tiêu biểu. Hướng xử lý bám notebook Silver (\texttt{percentile\_approx} sau bbox, \texttt{city\_norm}, mốc đảo, review mới nhất) và \texttt{COALESCE} về \texttt{'Unknown'} khi dựng \texttt{dim\_product}.
 
@@ -623,7 +625,7 @@ Tầng Gold được tổ chức thành một \textit{fact constellation}: ba b�
 }{%
   \fbox{\parbox{0.92\textwidth}{\centering\vspace{1.2cm}\textbf{[CẦN ẢNH]}~\texttt{images/fig\_4\_1\_erd.png}\\Sơ đồ thực thể kết hợp (ERD) lược đồ sao/chòm sao Gold\vspace{1.2cm}}}%
 }
-\caption{Sơ đồ ERD mô hình đa chiều tầng Gold (rút gọn cột; danh sách cột đầy đủ ở Phụ lục PL.1)}
+\caption{Sơ đồ ERD mô hình đa chiều tầng Gold (rút gọn cột)}
 \label{fig:erd_gold}
 \end{figure}
 
@@ -673,7 +675,7 @@ Grain quyết định measure nào được cộng. \texttt{price}, \texttt{gmv}
 \subsection{Dimension, khóa và SCD}
 \label{subsec:4_2}
 
-Gold có bảy dimension, tóm tắt ở Bảng~\ref{tab:dim_hierarchies}; danh sách cột đầy đủ nằm ở Phụ lục~\hyperref[pl:1]{PL.1}. \texttt{dim\_date} sinh mọi ngày từ ngày nhỏ nhất đến ngày lớn nhất trong các mốc thời gian đã parse ở Silver, kể cả những ngày không có đơn, để chuỗi thời gian không bị đứt. Bảng không dùng lịch ngày lễ vì không có nguồn công khai phù hợp cho giai đoạn 2016--2018. \texttt{dim\_month} giữ một dòng cho mỗi tháng có trong \texttt{dim\_date}, phục vụ grain tháng của \texttt{fact\_seller\_monthly}.
+Gold có bảy dimension, tóm tắt ở Bảng~\ref{tab:dim_hierarchies}. \texttt{dim\_date} sinh mọi ngày từ ngày nhỏ nhất đến ngày lớn nhất trong các mốc thời gian đã parse ở Silver, kể cả những ngày không có đơn, để chuỗi thời gian không bị đứt. Bảng không dùng lịch ngày lễ vì không có nguồn công khai phù hợp cho giai đoạn 2016--2018. \texttt{dim\_month} giữ một dòng cho mỗi tháng có trong \texttt{dim\_date}, phục vụ grain tháng của \texttt{fact\_seller\_monthly}.
 
 \begin{table}[htbp]
 \centering
@@ -755,7 +757,7 @@ Trên toàn bộ Gold, không áp bộ lọc, tỷ lệ bàn giao trễ là 11.1
 \subsection{Pipeline ETL}
 \label{subsec:4_4}
 
-Đường ống nạp kho là Job \texttt{olist\_etl} chạy trên compute serverless của Databricks, gồm sáu task nối tiếp: \texttt{setup}, \texttt{bronze}, \texttt{silver}, \texttt{gold\_dims}, \texttt{gold\_facts} và \texttt{fact\_seller\_monthly} (Hình~\ref{fig:etl_dag}). Mọi task nhận chung tham số catalog, schema, đường dẫn Volume, ngày chốt và \texttt{run\_id} bằng mã lần chạy của Job, nên các dòng nhật ký của một lần nạp được nhóm theo cùng \texttt{run\_id}. Job dừng ở Gold; mô hình DSS chạy trong một Job riêng (Chương~\ref{sec:ch5}). Ánh xạ cột chi tiết từ CSV qua Bronze, Silver đến Gold nằm ở Phụ lục~\hyperref[pl:2]{PL.2}.
+Đường ống nạp kho là Job \texttt{olist\_etl} chạy trên compute serverless của Databricks, gồm sáu task nối tiếp: \texttt{setup}, \texttt{bronze}, \texttt{silver}, \texttt{gold\_dims}, \texttt{gold\_facts} và \texttt{fact\_seller\_monthly} (Hình~\ref{fig:etl_dag}). Mọi task nhận chung tham số catalog, schema, đường dẫn Volume, ngày chốt và \texttt{run\_id} bằng mã lần chạy của Job, nên các dòng nhật ký của một lần nạp được nhóm theo cùng \texttt{run\_id}. Job dừng ở Gold; mô hình DSS chạy trong một Job riêng (Chương~\ref{sec:ch5}).
 
 \begin{figure}[htbp]
 \centering
@@ -839,7 +841,7 @@ Lớp thứ hai là bảng \texttt{gold.etl\_audit}, chỉ ghi thêm, mỗi bả
 \end{tabularx}
 \end{table}
 
-Lớp thứ ba là các kiểm tra in ra trong notebook. Kiểm tra đối soát xác nhận $\textit{rows\_read} = \textit{rows\_loaded} + \textit{rows\_dropped\_by\_dedup} + \textit{rows\_rejected}$ cho từng bảng trong cùng \texttt{run\_id}. Kiểm tra grain đếm số nhóm trùng khóa \texttt{MERGE} (kỳ vọng 0), số khóa trước, trong nguồn và sau khi nạp, cùng số khóa trên Gold không còn trong ảnh nguồn. Toàn vẹn tham chiếu được bảo đảm bằng thiết kế: khóa không khớp trỏ về $-1$ nên không có dòng fact mồ côi, và mỗi dimension phải có đúng một dòng $-1$. Các kiểm tra khác gồm tổng \texttt{price} ở Silver, ở lô nguồn và trên \texttt{fact\_order\_item}; tiền tố zip không trùng và phép nối địa lý không làm tăng dòng; bản dịch danh mục không trùng; và trong các đơn đã giao, tỷ lệ thiếu một mốc giao không quá 5\%. Danh sách đầy đủ ở Phụ lục~\hyperref[pl:3]{PL.3}.
+Lớp thứ ba là các kiểm tra in ra trong notebook. Kiểm tra đối soát xác nhận $\textit{rows\_read} = \textit{rows\_loaded} + \textit{rows\_dropped\_by\_dedup} + \textit{rows\_rejected}$ cho từng bảng trong cùng \texttt{run\_id}. Kiểm tra grain đếm số nhóm trùng khóa \texttt{MERGE} (kỳ vọng 0), số khóa trước, trong nguồn và sau khi nạp, cùng số khóa trên Gold không còn trong ảnh nguồn. Toàn vẹn tham chiếu được bảo đảm bằng thiết kế: khóa không khớp trỏ về $-1$ nên không có dòng fact mồ côi, và mỗi dimension phải có đúng một dòng $-1$. Các kiểm tra khác gồm tổng \texttt{price} ở Silver, ở lô nguồn và trên \texttt{fact\_order\_item}; tiền tố zip không trùng và phép nối địa lý không làm tăng dòng; bản dịch danh mục không trùng; và trong các đơn đã giao, tỷ lệ thiếu một mốc giao không quá 5\%.
 
 Kết quả đối soát trên Gold khớp với nguồn. \texttt{fact\_order} có 99.441 dòng, bằng số đơn trong tệp; \texttt{dim\_seller} và \texttt{dim\_customer} khớp số người bán và số khách phân biệt. Tổng GMV bằng 13.494.400,74 theo cả ba cách cộng: theo tháng, theo vùng người bán và trực tiếp từ \texttt{price} của dòng hàng thuộc đơn hợp lệ; điều này xác nhận measure cộng được không bị mất hay nhân đôi qua các phân cấp. Về tính idempotent, hai lần chạy Job thành công liên tiếp gần nhất trên cùng dữ liệu cho số dòng Gold giống hệt nhau: 362.051 dòng trên mười bảng (kể cả các dòng $-1$) sau lần một và 362.051 dòng sau lần hai; cả 36 dòng \texttt{etl\_audit} của hai lần chạy trùng khớp từng số. Lịch sử Delta của lần chạy thứ hai ghi nhận 0 dòng được chèn và 0 dòng bị xóa ở cả mười bảng Gold; mọi dòng nguồn chỉ khớp và cập nhật lại bằng \texttt{MERGE}.
 
@@ -899,7 +901,7 @@ Ngoài các câu hỏi cố định, trang \textit{Phân tích đa chiều} có 
 \subsection{Năm phép OLAP và phát hiện}
 \label{subsec:5_2}
 
-Năm câu hỏi Q1--Q5 tương ứng năm phép OLAP. Mỗi phép là một câu SQL cố định trên Gold, chạy trên toàn bộ cửa sổ dữ liệu; các tab này không áp bộ lọc thanh bên. Roll-up (Q1) dùng \texttt{GROUP BY ROLLUP(vùng, bang, thành phố)} trên \texttt{fact\_\allowbreak{}order\_\allowbreak{}item} để gộp tỷ lệ bàn giao trễ từ thành phố lên bang, vùng và toàn sàn trong cùng một câu. Drill-down (Q2) đi từ năm xuống quý, tháng và ngày mua trên \texttt{fact\_order} để tìm tháng có tỷ lệ review xấu nổi bật. Slice (Q3) cố định một nhóm danh mục và xếp hạng người bán theo tỷ lệ giao trễ, đếm theo đơn phân biệt vì cờ giao trễ là cờ cấp đơn. Dice (Q4) lọc đồng thời khách vùng Norte và Nordeste, quý 1--2 năm 2018 và hàng cồng kềnh, theo cách drill-across đã mô tả ở Mục~\ref{subsec:4_1}. Pivot (Q5) xoay bảng tỷ lệ bàn giao trễ từ bang người bán $\times$ quý sang nhóm danh mục $\times$ quý bằng toán tử \texttt{PIVOT}. Bảng~\ref{tab:olap_findings} tóm tắt câu hỏi và phát hiện của từng phép; mã SQL đầy đủ ở Phụ lục~\hyperref[pl:4]{PL.4}.
+Năm câu hỏi Q1--Q5 tương ứng năm phép OLAP. Mỗi phép là một câu SQL cố định trên Gold, chạy trên toàn bộ cửa sổ dữ liệu; các tab này không áp bộ lọc thanh bên. Roll-up (Q1) dùng \texttt{GROUP BY ROLLUP(vùng, bang, thành phố)} trên \texttt{fact\_\allowbreak{}order\_\allowbreak{}item} để gộp tỷ lệ bàn giao trễ từ thành phố lên bang, vùng và toàn sàn trong cùng một câu. Drill-down (Q2) đi từ năm xuống quý, tháng và ngày mua trên \texttt{fact\_order} để tìm tháng có tỷ lệ review xấu nổi bật. Slice (Q3) cố định một nhóm danh mục và xếp hạng người bán theo tỷ lệ giao trễ, đếm theo đơn phân biệt vì cờ giao trễ là cờ cấp đơn. Dice (Q4) lọc đồng thời khách vùng Norte và Nordeste, quý 1--2 năm 2018 và hàng cồng kềnh, theo cách drill-across đã mô tả ở Mục~\ref{subsec:4_1}. Pivot (Q5) xoay bảng tỷ lệ bàn giao trễ từ bang người bán $\times$ quý sang nhóm danh mục $\times$ quý bằng toán tử \texttt{PIVOT}. Bảng~\ref{tab:olap_findings} tóm tắt câu hỏi và phát hiện của từng phép.
 
 \begin{table}[htbp]
 \centering
@@ -974,7 +976,7 @@ Implementation & Chốt phương án, ghi một dòng vào \texttt{dss.\allowbre
 
 Influence diagram của bài toán can thiệp người bán~\cite{bib:turban_dss} gồm các nút sau. Ba nút quyết định là ngưỡng điểm rủi ro, ngưỡng KPI cứng và biện pháp theo hạng. Lịch sử hiệu suất trong kho xác định điểm rủi ro $p_i$; điểm rủi ro cùng các ngưỡng xác định hạng của người bán. Hạng và hiệu quả can thiệp quyết định số đơn xấu tránh được; hạng, nhu cầu và tỷ lệ chuyển đơn quyết định phần GMV bị ảnh hưởng. Ba nút kết quả là số đơn trải nghiệm xấu dự kiến, GMV bị ảnh hưởng và số người bán cần xử lý.
 
-Bảng~\ref{tab:dss_variables} phân loại các biến theo bốn nhóm. Các giá trị mặc định là quy ước của nhóm, không phải số đo; người dùng chỉnh được trên ứng dụng. Riêng $X = 10\%$ và $N = 40$ là ràng buộc cố định của bài toán. Danh sách tham số đầy đủ ở Phụ lục~\hyperref[pl:5]{PL.5}.
+Bảng~\ref{tab:dss_variables} phân loại các biến theo bốn nhóm. Các giá trị mặc định là quy ước của nhóm, không phải số đo; người dùng chỉnh được trên ứng dụng. Riêng $X = 10\%$ và $N = 40$ là ràng buộc cố định của bài toán.
 
 \begin{table}[htbp]
 \centering
@@ -1112,7 +1114,7 @@ P2 (Theo xác suất M1) & 7 & 0,3\% & 913,7 \\
 \subsection{Ứng dụng và triển khai}
 \label{subsec:5_7}
 
-Ứng dụng Streamlit có sáu trang, mỗi trang mở đầu bằng một câu hỏi và một câu kết luận sinh từ dữ liệu, kèm nhãn cho biết số trên trang là thực tế (từ Gold) hay dự báo (từ M1, M2). Trang \textit{Giới thiệu} nêu bối cảnh, ba KPI toàn sàn, hai ràng buộc $X$, $N$ và lối vào bốn trang câu hỏi. \textit{Tổng quan kinh doanh} và \textit{Phân tích đa chiều} phục vụ pha \textit{Intelligence}. \textit{Cảnh báo seller} trả lời ``người bán nào đáng lo nhất'' với bốn tab Danh sách, Phân bố, Chi tiết seller và Độ tin cậy. \textit{Chọn chính sách} (Hình~\ref{fig:app_policy}) đặt thẻ khuyến nghị và nút Chốt ở đầu trang, các tab bên dưới chứa lập luận của M2: ngưỡng tối ưu, độ tin cậy của kết quả và giả định. \textit{Dữ liệu \& phương pháp} trình bày nguồn dữ liệu, dòng chảy dữ liệu, giới hạn và giả định của M1, M2. Ảnh chụp các trang và tab chính ở Phụ lục~\hyperref[pl:7]{PL.7}.
+Ứng dụng Streamlit có sáu trang, mỗi trang mở đầu bằng một câu hỏi và một câu kết luận sinh từ dữ liệu, kèm nhãn cho biết số trên trang là thực tế (từ Gold) hay dự báo (từ M1, M2). Trang \textit{Giới thiệu} nêu bối cảnh, ba KPI toàn sàn, hai ràng buộc $X$, $N$ và lối vào bốn trang câu hỏi. \textit{Tổng quan kinh doanh} và \textit{Phân tích đa chiều} phục vụ pha \textit{Intelligence}. \textit{Cảnh báo seller} trả lời ``người bán nào đáng lo nhất'' với bốn tab Danh sách, Phân bố, Chi tiết seller và Độ tin cậy. \textit{Chọn chính sách} (Hình~\ref{fig:app_policy}) đặt thẻ khuyến nghị và nút Chốt ở đầu trang, các tab bên dưới chứa lập luận của M2: ngưỡng tối ưu, độ tin cậy của kết quả và giả định. \textit{Dữ liệu \& phương pháp} trình bày nguồn dữ liệu, dòng chảy dữ liệu, giới hạn và giả định của M1, M2.
 
 \begin{figure}[htbp]
 \centering
@@ -1295,813 +1297,6 @@ Instituto Brasileiro de Geografia e Estatística (IBGE), 2026, \textit{Localidad
 % Code for America, \textit{click\_that\_hood: \texttt{public/data/brazil-states.geojson}}, \url{https://github.com/codeforamerica/click_that_hood/blob/master/public/data/brazil-states.geojson}, giấy phép MIT (Copyright \copyright~2013--2021 Code for America), truy cập ngày 11/11/2026.
 
 \end{thebibliography}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-% PHỤ LỤC (KHÔNG TÍNH TRANG)
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\newpage
-\phantomsection
-\addcontentsline{toc}{section}{Phụ lục}
-\section*{Phụ lục}
-
-\phantomsection
-\label{pl:1}
-\subsection*{PL.1 Data dictionary của Gold và \texttt{dss}}
-
-Bảng~\ref{tab:pl_dd} liệt kê đủ cột và kiểu của mười bảng Gold, bảng nhật ký nạp và các bảng đầu ra của schema \texttt{dss}; cột gạch chân là khóa chính hoặc grain, cột có dấu $^{*}$ là khóa ngoại tới dimension. Mọi dimension có member $-1$: khóa bằng $-1$, natural key null, cột chữ dùng để nhóm bằng \texttt{'Unknown'}. Tiền dùng \texttt{DECIMAL(18,2)} (viết tắt DEC); cờ là \texttt{INT} 0/1, null khi không tính được; tỷ lệ và \texttt{aov} là \texttt{DOUBLE} và không được cộng dồn. Bảng \texttt{decision\_\allowbreak{}log} ở Phụ lục~\hyperref[pl:5]{PL.5}.
-
-{\footnotesize
-\setlength{\tabcolsep}{3pt}
-\renewcommand{\arraystretch}{1.12}
-\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{12.6cm}@{}}
-\caption{Data dictionary tầng Gold và schema \texttt{dss}}\label{tab:pl_dd}\\
-\toprule
-\textbf{Bảng (grain)} & \textbf{Cột và kiểu dữ liệu} \\
-\midrule
-\endfirsthead
-\toprule
-\textbf{Bảng (grain)} & \textbf{Cột và kiểu dữ liệu} \\
-\midrule
-\endhead
-\bottomrule
-\endfoot
-\texttt{gold.dim\_\allowbreak{}date} \newline 1 ngày; \texttt{date\_\allowbreak{}key} = \texttt{yyyyMMdd} & \underline{\texttt{date\_\allowbreak{}key}} INT, \texttt{full\_\allowbreak{}date} DATE, \texttt{year} INT, \texttt{quarter} INT, \texttt{month} INT, \texttt{day\_\allowbreak{}of\_\allowbreak{}month} INT, \texttt{day\_\allowbreak{}of\_\allowbreak{}week} INT, \texttt{is\_\allowbreak{}weekend} INT, \texttt{month\_\allowbreak{}key} INT \\
-\addlinespace
-\texttt{gold.dim\_\allowbreak{}month} \newline 1 tháng; \texttt{month\_\allowbreak{}key} = \texttt{yyyyMM} & \underline{\texttt{month\_\allowbreak{}key}} INT, \texttt{year} INT, \texttt{quarter} INT, \texttt{month} INT, \texttt{year\_\allowbreak{}month} STRING \\
-\addlinespace
-\texttt{gold.dim\_\allowbreak{}customer} \newline 1 \texttt{customer\_\allowbreak{}unique\_\allowbreak{}id}; 96.096 khách & \underline{\texttt{customer\_\allowbreak{}key}} BIGINT, \texttt{customer\_\allowbreak{}unique\_\allowbreak{}id} STRING \\
-\addlinespace
-\texttt{gold.dim\_\allowbreak{}seller} \newline 1 \texttt{seller\_\allowbreak{}id}; SCD1, có sẵn cột SCD2; 3.095 người bán & \underline{\texttt{seller\_\allowbreak{}key}} BIGINT, \texttt{seller\_\allowbreak{}id} STRING, \texttt{effective\_\allowbreak{}from} DATE, \texttt{effective\_\allowbreak{}to} DATE, \texttt{is\_\allowbreak{}current} INT, \texttt{zip\_\allowbreak{}prefix} STRING, \texttt{city\_\allowbreak{}name} STRING, \texttt{state\_\allowbreak{}code} STRING, \texttt{region\_\allowbreak{}id} STRING, \texttt{region\_\allowbreak{}code} STRING, \texttt{region\_\allowbreak{}name} STRING, \texttt{has\_\allowbreak{}closed\_\allowbreak{}deal} INT, \texttt{mql\_\allowbreak{}id} STRING, \texttt{sdr\_\allowbreak{}id} STRING, \texttt{sr\_\allowbreak{}id} STRING, \texttt{won\_\allowbreak{}date} DATE, \texttt{business\_\allowbreak{}segment} STRING, \texttt{lead\_\allowbreak{}type} STRING, \texttt{business\_\allowbreak{}type} STRING, \texttt{lead\_\allowbreak{}behaviour\_\allowbreak{}profile} STRING, \texttt{has\_\allowbreak{}company} STRING, \texttt{has\_\allowbreak{}gtin} STRING, \texttt{average\_\allowbreak{}stock} STRING, \texttt{declared\_\allowbreak{}product\_\allowbreak{}catalog\_\allowbreak{}size} STRING, \texttt{declared\_\allowbreak{}monthly\_\allowbreak{}revenue} STRING \\
-\addlinespace
-\texttt{gold.dim\_\allowbreak{}product} \newline 1 \texttt{product\_\allowbreak{}id} & \underline{\texttt{product\_\allowbreak{}key}} BIGINT, \texttt{product\_\allowbreak{}id} STRING, \texttt{category\_\allowbreak{}pt} STRING, \texttt{category\_\allowbreak{}en} STRING, \texttt{category\_\allowbreak{}group} STRING, \texttt{weight\_\allowbreak{}g} INT, \texttt{length\_\allowbreak{}cm} INT, \texttt{height\_\allowbreak{}cm} INT, \texttt{width\_\allowbreak{}cm} INT, \texttt{name\_\allowbreak{}length} INT, \texttt{description\_\allowbreak{}length} INT, \texttt{photos\_\allowbreak{}qty} INT, \texttt{volume\_\allowbreak{}cm3} INT, \texttt{size\_\allowbreak{}band} STRING \\
-\addlinespace
-\texttt{gold.dim\_\allowbreak{}order\_\allowbreak{}status} \newline 1 trạng thái đơn & \underline{\texttt{order\_\allowbreak{}status\_\allowbreak{}key}} BIGINT, \texttt{order\_\allowbreak{}status} STRING \\
-\addlinespace
-\texttt{gold.dim\_\allowbreak{}payment\_\allowbreak{}type} \newline 1 loại thanh toán & \underline{\texttt{payment\_\allowbreak{}type\_\allowbreak{}key}} BIGINT, \texttt{payment\_\allowbreak{}type} STRING \\
-\addlinespace
-\texttt{gold.fact\_\allowbreak{}order\_\allowbreak{}item} \newline 1 (\texttt{order\_\allowbreak{}id}, \texttt{order\_\allowbreak{}item\_\allowbreak{}id}); transaction & \underline{\texttt{order\_\allowbreak{}id}} STRING, \underline{\texttt{order\_\allowbreak{}item\_\allowbreak{}id}} STRING, \texttt{purchase\_\allowbreak{}date\_\allowbreak{}key}$^{*}$ INT, \texttt{shipping\_\allowbreak{}limit\_\allowbreak{}date\_\allowbreak{}key}$^{*}$ INT, \texttt{customer\_\allowbreak{}key}$^{*}$ BIGINT, \texttt{seller\_\allowbreak{}key}$^{*}$ BIGINT, \texttt{product\_\allowbreak{}key}$^{*}$ BIGINT, \texttt{order\_\allowbreak{}status\_\allowbreak{}key}$^{*}$ BIGINT, \texttt{price} DEC(18,2), \texttt{freight\_\allowbreak{}value} DEC(18,2), \texttt{seller\_\allowbreak{}ship\_\allowbreak{}late\_\allowbreak{}flag} INT, \texttt{seller\_\allowbreak{}handling\_\allowbreak{}days} DOUBLE, \texttt{delivery\_\allowbreak{}days} DOUBLE, \texttt{delay\_\allowbreak{}days} DOUBLE, \texttt{late\_\allowbreak{}delivery\_\allowbreak{}flag} INT, \texttt{distance\_\allowbreak{}km} DOUBLE \\
-\addlinespace
-\texttt{gold.fact\_\allowbreak{}order} \newline 1 \texttt{order\_\allowbreak{}id}; accumulating snapshot; 99.441 đơn & \underline{\texttt{order\_\allowbreak{}id}} STRING, \texttt{purchase\_\allowbreak{}date\_\allowbreak{}key}$^{*}$ INT, \texttt{approved\_\allowbreak{}date\_\allowbreak{}key}$^{*}$ INT, \texttt{delivered\_\allowbreak{}carrier\_\allowbreak{}date\_\allowbreak{}key}$^{*}$ INT, \texttt{delivered\_\allowbreak{}customer\_\allowbreak{}date\_\allowbreak{}key}$^{*}$ INT, \texttt{estimated\_\allowbreak{}date\_\allowbreak{}key}$^{*}$ INT, \texttt{customer\_\allowbreak{}key}$^{*}$ BIGINT, \texttt{customer\_\allowbreak{}zip\_\allowbreak{}prefix} STRING, \texttt{customer\_\allowbreak{}city\_\allowbreak{}name} STRING, \texttt{customer\_\allowbreak{}state\_\allowbreak{}code} STRING, \texttt{customer\_\allowbreak{}region\_\allowbreak{}id} STRING, \texttt{customer\_\allowbreak{}region\_\allowbreak{}code} STRING, \texttt{customer\_\allowbreak{}region\_\allowbreak{}name} STRING, \texttt{order\_\allowbreak{}status\_\allowbreak{}key}$^{*}$ BIGINT, \texttt{payment\_\allowbreak{}type\_\allowbreak{}key}$^{*}$ BIGINT, \texttt{items\_\allowbreak{}value} DEC(18,2), \texttt{freight\_\allowbreak{}total} DEC(18,2), \texttt{payment\_\allowbreak{}total} DEC(18,2), \texttt{n\_\allowbreak{}items} INT, \texttt{n\_\allowbreak{}sellers} INT, \texttt{delivery\_\allowbreak{}days} DOUBLE, \texttt{estimated\_\allowbreak{}days} DOUBLE, \texttt{delay\_\allowbreak{}days} DOUBLE, \texttt{late\_\allowbreak{}flag} INT, \texttt{review\_\allowbreak{}score} INT, \texttt{shared\_\allowbreak{}review\_\allowbreak{}type} STRING, \texttt{negative\_\allowbreak{}review\_\allowbreak{}flag} INT, \texttt{bad\_\allowbreak{}experience\_\allowbreak{}flag} INT, \texttt{ts\_\allowbreak{}inversion\_\allowbreak{}flag} INT \\
-\addlinespace
-\texttt{gold.fact\_\allowbreak{}seller\_\allowbreak{}monthly} \newline 1 người bán $\times$ tháng có ít nhất một dòng hàng; periodic snapshot & \underline{\texttt{seller\_\allowbreak{}key}} BIGINT, \underline{\texttt{month\_\allowbreak{}key}} INT, \texttt{seller\_\allowbreak{}id} STRING, \texttt{year\_\allowbreak{}month} STRING, \texttt{n\_\allowbreak{}orders\_\allowbreak{}placed} INT, \texttt{n\_\allowbreak{}orders\_\allowbreak{}valid} INT, \texttt{n\_\allowbreak{}items\_\allowbreak{}placed} INT, \texttt{n\_\allowbreak{}items\_\allowbreak{}valid} INT, \texttt{gmv} DEC(18,2), \texttt{aov} DOUBLE, \texttt{late\_\allowbreak{}ship\_\allowbreak{}count} INT, \texttt{late\_\allowbreak{}ship\_\allowbreak{}eligible} INT, \texttt{late\_\allowbreak{}ship\_\allowbreak{}rate} DOUBLE, \texttt{late\_\allowbreak{}delivery\_\allowbreak{}count} INT, \texttt{late\_\allowbreak{}delivery\_\allowbreak{}eligible} INT, \texttt{late\_\allowbreak{}delivery\_\allowbreak{}rate} DOUBLE, \texttt{review\_\allowbreak{}score\_\allowbreak{}sum} INT, \texttt{review\_\allowbreak{}count} INT, \texttt{avg\_\allowbreak{}review} DOUBLE, \texttt{negative\_\allowbreak{}review\_\allowbreak{}count} INT, \texttt{negative\_\allowbreak{}review\_\allowbreak{}eligible} INT, \texttt{negative\_\allowbreak{}review\_\allowbreak{}rate} DOUBLE, \texttt{bad\_\allowbreak{}experience\_\allowbreak{}count} INT, \texttt{bad\_\allowbreak{}experience\_\allowbreak{}eligible} INT, \texttt{bad\_\allowbreak{}experience\_\allowbreak{}rate} DOUBLE, \texttt{cancel\_\allowbreak{}count} INT, \texttt{cancel\_\allowbreak{}eligible} INT, \texttt{cancel\_\allowbreak{}rate} DOUBLE, \texttt{handling\_\allowbreak{}days\_\allowbreak{}sum} DOUBLE, \texttt{handling\_\allowbreak{}days\_\allowbreak{}count} INT, \texttt{avg\_\allowbreak{}handling\_\allowbreak{}days} DOUBLE \\
-\addlinespace
-\texttt{gold.etl\_\allowbreak{}audit} \newline 1 bảng đích $\times$ lần chạy; chỉ ghi thêm & \underline{\texttt{audit\_\allowbreak{}id}} BIGINT, \texttt{run\_\allowbreak{}id} STRING, \texttt{layer} STRING, \texttt{target\_\allowbreak{}table} STRING, \texttt{source\_\allowbreak{}name} STRING, \texttt{rows\_\allowbreak{}read} BIGINT, \texttt{rows\_\allowbreak{}loaded} BIGINT, \texttt{rows\_\allowbreak{}rejected} BIGINT, \texttt{rows\_\allowbreak{}unknown\_\allowbreak{}fk} BIGINT, \texttt{loaded\_\allowbreak{}at} TS \\
-\addlinespace
-\midrule
-\texttt{dss.v\_\allowbreak{}seller\_\allowbreak{}features} (view) \newline 1 người bán $\times$ tháng, đầu vào M1 & \texttt{seller\_\allowbreak{}key} BIGINT, \texttt{seller\_\allowbreak{}id} STRING, \texttt{month\_\allowbreak{}key} INT, \texttt{year\_\allowbreak{}month} STRING, \texttt{n\_\allowbreak{}orders\_\allowbreak{}valid} INT, \texttt{n\_\allowbreak{}items\_\allowbreak{}valid} INT, \texttt{gmv} DEC(18,2), \texttt{late\_\allowbreak{}ship\_\allowbreak{}rate} DOUBLE, \texttt{avg\_\allowbreak{}review} DOUBLE, \texttt{bad\_\allowbreak{}experience\_\allowbreak{}count} INT, \texttt{bad\_\allowbreak{}experience\_\allowbreak{}eligible} INT, \texttt{region\_\allowbreak{}name} STRING, \texttt{has\_\allowbreak{}closed\_\allowbreak{}deal} INT, \texttt{won\_\allowbreak{}date} DATE, \texttt{late\_\allowbreak{}ship\_\allowbreak{}rate\_\allowbreak{}3m} DOUBLE, \texttt{avg\_\allowbreak{}distance\_\allowbreak{}km} DOUBLE, \texttt{category\_\allowbreak{}group} STRING, \texttt{seller\_\allowbreak{}age\_\allowbreak{}days} INT \\
-\addlinespace
-\texttt{dss.seller\_\allowbreak{}risk\_\allowbreak{}score} \newline 1 người bán ở tháng chấm (M1) & \texttt{seller\_\allowbreak{}key} BIGINT, \texttt{seller\_\allowbreak{}id} STRING, \texttt{as\_\allowbreak{}of\_\allowbreak{}month} STRING, \texttt{p\_\allowbreak{}bad} DOUBLE, \texttt{q\_\allowbreak{}bar} DOUBLE, \texttt{gmv} DOUBLE, \texttt{late\_\allowbreak{}ship\_\allowbreak{}rate} DOUBLE, \texttt{avg\_\allowbreak{}review} DOUBLE, \texttt{n\_\allowbreak{}orders\_\allowbreak{}valid} INT, \texttt{model\_\allowbreak{}name} STRING, \texttt{trained\_\allowbreak{}through\_\allowbreak{}month} STRING, \texttt{scored\_\allowbreak{}at} TS \\
-\addlinespace
-\texttt{dss.policy\_\allowbreak{}scenario} \newline 1 phương án P0/P1/P2 ở tháng chấm (M2) & \texttt{as\_\allowbreak{}of\_\allowbreak{}month} STRING, \texttt{policy\_\allowbreak{}code} STRING, \texttt{theta\_\allowbreak{}1} DOUBLE, \texttt{theta\_\allowbreak{}2} DOUBLE, \texttt{theta\_\allowbreak{}3} DOUBLE, \texttt{e1} DOUBLE, \texttt{e2} DOUBLE, \texttt{e3} DOUBLE, \texttt{e\_\allowbreak{}p1} DOUBLE, \texttt{late\_\allowbreak{}ship\_\allowbreak{}threshold} DOUBLE, \texttt{avg\_\allowbreak{}review\_\allowbreak{}threshold} DOUBLE, \texttt{r} DOUBLE, \texttt{s} DOUBLE, \texttt{min\_\allowbreak{}orders} INT, \texttt{x\_\allowbreak{}limit} DOUBLE, \texttt{n\_\allowbreak{}limit} INT, \texttt{expected\_\allowbreak{}bad\_\allowbreak{}orders} DOUBLE, \texttt{gmv\_\allowbreak{}affected\_\allowbreak{}pct} DOUBLE, \texttt{n\_\allowbreak{}sellers\_\allowbreak{}flagged} INT, \texttt{meets\_\allowbreak{}x} BOOL, \texttt{meets\_\allowbreak{}n} BOOL, \texttt{scored\_\allowbreak{}at} TS \\
-\addlinespace
-\texttt{dss.model\_\allowbreak{}eval} \newline 1 chỉ số đánh giá M1 & \texttt{as\_\allowbreak{}of\_\allowbreak{}month} STRING, \texttt{metric} STRING, \texttt{value} DOUBLE \\
-\addlinespace
-\texttt{dss.model\_\allowbreak{}calibration} \newline 1 bin xác suất trên tập kiểm thử & \texttt{as\_\allowbreak{}of\_\allowbreak{}month} STRING, \texttt{bin} INT, \texttt{mean\_\allowbreak{}pred} DOUBLE, \texttt{observed\_\allowbreak{}rate} DOUBLE, \texttt{n} INT \\
-\addlinespace
-\texttt{dss.seller\_\allowbreak{}risk\_\allowbreak{}contrib} \newline 1 người bán $\times$ đặc trưng & \texttt{as\_\allowbreak{}of\_\allowbreak{}month} STRING, \texttt{seller\_\allowbreak{}id} STRING, \texttt{feature} STRING, \texttt{value} DOUBLE, \texttt{contribution} DOUBLE \\
-\end{longtable}
-}
-
-Ghi chú về một số cột. \texttt{seller\_\allowbreak{}ship\_\allowbreak{}late\_\allowbreak{}flag} so mốc bàn giao cho đơn vị vận chuyển với hạn bàn giao của dòng hàng; khi thiếu mốc bàn giao và hạn đã qua ngày chốt 2018-10-17 thì tính là trễ. \texttt{late\_\allowbreak{}flag} so ngày giao khách với ngày hẹn. \texttt{bad\_\allowbreak{}experience\_\allowbreak{}flag} bằng 1 khi review $\le 2$ hoặc giao trễ. \texttt{shared\_\allowbreak{}review\_\allowbreak{}type} nhận \texttt{none}, \texttt{same\_\allowbreak{}seller} hoặc \texttt{cross\_\allowbreak{}seller}. Trên \texttt{fact\_\allowbreak{}seller\_\allowbreak{}monthly}, mỗi tỷ lệ đi kèm tử số (\texttt{*\_\allowbreak{}count}) và mẫu số (\texttt{*\_\allowbreak{}eligible}); OLAP luôn cộng tử và mẫu rồi mới chia. \texttt{model\_\allowbreak{}eval.metric} gồm \texttt{auc}, \texttt{brier}, \texttt{n\_\allowbreak{}train\_\allowbreak{}orders}, \texttt{n\_\allowbreak{}test\_\allowbreak{}orders}, \texttt{base\_\allowbreak{}rate} và một dòng \texttt{test\_\allowbreak{}month} cho mỗi tháng kiểm thử.
-
-\phantomsection
-\label{pl:2}
-\subsection*{PL.2 Source-to-target mapping Bronze -- Silver -- Gold}
-
-Bronze giữ mọi cột nghiệp vụ dạng \texttt{STRING} đúng như CSV và thêm \texttt{\_\allowbreak{}ingest\_\allowbreak{}ts}, \texttt{\_\allowbreak{}source\_\allowbreak{}file}. Silver áp các quy ước chung: id và zip giữ \texttt{STRING}, \texttt{trim}, chuỗi rỗng thành null; timestamp parse theo \texttt{yyyy-MM-dd HH:mm:ss}, lỗi thì null; tiền và số đo cast sau khi chuỗi rỗng thành null; thành phố chuẩn hóa thành \texttt{city\_\allowbreak{}norm} (chữ thường, bỏ dấu); bang viết hoa và nối bảng IBGE để lấy vùng. Bảng~\ref{tab:pl_s2t} ánh xạ từng tệp nguồn đến bảng đích.
-
-{\footnotesize
-\setlength{\tabcolsep}{3pt}
-\renewcommand{\arraystretch}{1.12}
-\begin{longtable}{@{}>{\raggedright\arraybackslash}p{2.9cm}>{\raggedright\arraybackslash}p{2.5cm}>{\raggedright\arraybackslash}p{5.2cm}>{\raggedright\arraybackslash}p{5.2cm}@{}}
-\caption{Ánh xạ nguồn -- Bronze -- Silver -- Gold}\label{tab:pl_s2t}\\
-\toprule
-\textbf{Tệp nguồn (Volume)} & \textbf{Bronze} & \textbf{Silver: biến đổi chính} & \textbf{Gold đích} \\
-\midrule
-\endfirsthead
-\toprule
-\textbf{Tệp nguồn (Volume)} & \textbf{Bronze} & \textbf{Silver: biến đổi chính} & \textbf{Gold đích} \\
-\midrule
-\endhead
-\bottomrule
-\endfoot
-\texttt{olist\_\allowbreak{}orders\_\allowbreak{}dataset} & \texttt{orders} & \texttt{orders}: 1 dòng mỗi đơn; parse năm mốc; mốc đảo thứ tự thành null, giữ \texttt{raw\_\allowbreak{}*}, bật \texttt{ts\_\allowbreak{}inversion\_\allowbreak{}flag} & \texttt{fact\_\allowbreak{}order} (mốc, trạng thái, cờ trễ), \texttt{dim\_\allowbreak{}date}, \texttt{dim\_\allowbreak{}order\_\allowbreak{}status} \\
-\addlinespace
-\texttt{olist\_\allowbreak{}order\_\allowbreak{}items\_\allowbreak{}dataset} & \texttt{order\_\allowbreak{}items} & \texttt{order\_\allowbreak{}items}: 1 dòng mỗi (\texttt{order\_\allowbreak{}id}, \texttt{order\_\allowbreak{}item\_\allowbreak{}id}); cast giá, cước, hạn bàn giao & \texttt{fact\_\allowbreak{}order\_\allowbreak{}item}; qua đó \texttt{fact\_\allowbreak{}seller\_\allowbreak{}monthly}; \texttt{items\_\allowbreak{}value}, \texttt{n\_\allowbreak{}items}, \texttt{n\_\allowbreak{}sellers} trên \texttt{fact\_\allowbreak{}order} \\
-\addlinespace
-\texttt{olist\_\allowbreak{}order\_\allowbreak{}payments\_\allowbreak{}dataset} & \texttt{order\_\allowbreak{}payments} & \texttt{order\_\allowbreak{}payments}: \texttt{not\_\allowbreak{}defined} và rỗng thành null; giữ giá trị 0 & \texttt{fact\_\allowbreak{}order.payment\_\allowbreak{}total}, \texttt{payment\_\allowbreak{}type\_\allowbreak{}key} (thanh toán chính); \texttt{dim\_\allowbreak{}payment\_\allowbreak{}type} \\
-\addlinespace
-\texttt{olist\_\allowbreak{}order\_\allowbreak{}reviews\_\allowbreak{}dataset} & \texttt{order\_\allowbreak{}reviews} & \texttt{order\_\allowbreak{}reviews}: 1 dòng mỗi (\texttt{review\_\allowbreak{}id}, \texttt{order\_\allowbreak{}id}), giữ bản trả lời mới nhất; \texttt{order\_\allowbreak{}reviews\_\allowbreak{}dedup}: 1 review mỗi đơn, gắn \texttt{shared\_\allowbreak{}review\_\allowbreak{}type} & \texttt{fact\_\allowbreak{}order.review\_\allowbreak{}score}, \texttt{negative\_\allowbreak{}review\_\allowbreak{}flag}, \texttt{bad\_\allowbreak{}experience\_\allowbreak{}flag}; measure review trên \texttt{fact\_\allowbreak{}seller\_\allowbreak{}monthly} \\
-\addlinespace
-\texttt{olist\_\allowbreak{}customers\_\allowbreak{}dataset} & \texttt{customers} & \texttt{customers}: 1 dòng mỗi \texttt{customer\_\allowbreak{}id}; \texttt{city\_\allowbreak{}norm}, vùng, tọa độ theo zip rồi thành phố & \texttt{dim\_\allowbreak{}customer} (theo \texttt{customer\_\allowbreak{}unique\_\allowbreak{}id}); địa chỉ của đơn trên \texttt{fact\_\allowbreak{}order} \\
-\addlinespace
-\texttt{olist\_\allowbreak{}sellers\_\allowbreak{}dataset} & \texttt{sellers} & \texttt{sellers}: 1 dòng mỗi \texttt{seller\_\allowbreak{}id}; \texttt{city\_\allowbreak{}norm}, vùng, tọa độ & \texttt{dim\_\allowbreak{}seller} (địa lý) \\
-\addlinespace
-\texttt{olist\_\allowbreak{}products\_\allowbreak{}dataset} & \texttt{products} & \texttt{products}: 1 dòng mỗi \texttt{product\_\allowbreak{}id}; \texttt{LEFT JOIN} bản dịch danh mục & \texttt{dim\_\allowbreak{}product}: \texttt{category\_\allowbreak{}group}, \texttt{volume\_\allowbreak{}cm3}, \texttt{size\_\allowbreak{}band} \\
-\addlinespace
-\texttt{product\_\allowbreak{}category\_\allowbreak{}name\_\allowbreak{}translation} & \texttt{category\_\allowbreak{}translation} & \texttt{category\_\allowbreak{}translation}: 1 dòng mỗi tên danh mục & \texttt{dim\_\allowbreak{}product.category\_\allowbreak{}en} \\
-\addlinespace
-\texttt{olist\_\allowbreak{}geolocation\_\allowbreak{}dataset} & \texttt{geolocation} & \texttt{geolocation\_\allowbreak{}zip}: bỏ điểm ngoài bbox, trung vị tọa độ mỗi tiền tố zip; \texttt{geolocation\_\allowbreak{}city}: dự phòng theo (\texttt{city\_\allowbreak{}norm}, bang) & \texttt{fact\_\allowbreak{}order\_\allowbreak{}item.distance\_\allowbreak{}km} (haversine) \\
-\addlinespace
-\texttt{olist\_\allowbreak{}closed\_\allowbreak{}deals\_\allowbreak{}dataset} & \texttt{closed\_\allowbreak{}deals} & \texttt{closed\_\allowbreak{}deals}: 1 dòng mỗi deal, không gộp & \texttt{dim\_\allowbreak{}seller}: deal ký sớm nhất (\texttt{won\_\allowbreak{}date}, phân khúc, loại lead), \texttt{has\_\allowbreak{}closed\_\allowbreak{}deal} \\
-\addlinespace
-\texttt{olist\_\allowbreak{}marketing\_\allowbreak{}qualified\_\allowbreak{}leads\_\allowbreak{}dataset} & \texttt{marketing\_\allowbreak{}qualified\_\allowbreak{}leads} & \texttt{marketing\_\allowbreak{}qualified\_\allowbreak{}leads}: 1 dòng mỗi \texttt{mql\_\allowbreak{}id} & Chỉ giữ ở Silver, Gold không đọc \\
-\addlinespace
-\texttt{ibge\_\allowbreak{}state\_\allowbreak{}region} & \texttt{state\_\allowbreak{}region} & \texttt{state\_\allowbreak{}region}: 27 bang & \texttt{region\_\allowbreak{}*} trên \texttt{dim\_\allowbreak{}seller} và \texttt{fact\_\allowbreak{}order} \\
-\end{longtable}
-}
-
-\phantomsection
-\label{pl:3}
-\subsection*{PL.3 Quy tắc làm sạch và kiểm soát chất lượng dữ liệu}
-
-Bảng~\ref{tab:pl_clean} tổng hợp đủ các vấn đề phát hiện khi profiling và cách xử lý; năm vấn đề tiêu biểu đã nêu ở Bảng~\ref{tab:profiling_issues}. Nguyên tắc chung là không xóa dòng nguồn: giá trị sai được đặt null và đánh dấu, khóa không khớp trỏ về member $-1$.
-
-{\footnotesize
-\setlength{\tabcolsep}{3pt}
-\renewcommand{\arraystretch}{1.12}
-\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.3cm}>{\raggedright\arraybackslash}p{4.5cm}>{\raggedright\arraybackslash}p{8.2cm}@{}}
-\caption{Vấn đề chất lượng dữ liệu và quy tắc xử lý}\label{tab:pl_clean}\\
-\toprule
-\textbf{Vấn đề} & \textbf{Số đo trên nguồn} & \textbf{Quy tắc xử lý} \\
-\midrule
-\endfirsthead
-\toprule
-\textbf{Vấn đề} & \textbf{Số đo trên nguồn} & \textbf{Quy tắc xử lý} \\
-\midrule
-\endhead
-\bottomrule
-\endfoot
-Geolocation nhiều điểm mỗi zip, điểm ngoài Brazil & 1.000.163 dòng; 19.015 tiền tố zip; 17.972 zip nhiều dòng; 31 điểm ngoài bbox & Bỏ điểm ngoài lat $[-34, 6]$, lng $[-74, -28]$; trung vị tọa độ mỗi zip; khách và người bán tra zip, rồi (\texttt{city\_\allowbreak{}norm}, bang), rồi null; không điền 0 \\
-\addlinespace
-Tên thành phố lệch dấu & 73.437 dòng geo có dấu; 8.010 tên còn 5.968 sau khi bỏ dấu & \texttt{city\_\allowbreak{}norm} cho mọi cột thành phố \\
-\addlinespace
-Khách trùng người & 99.441 \texttt{customer\_\allowbreak{}id}; 96.096 \texttt{customer\_\allowbreak{}unique\_\allowbreak{}id} & \texttt{dim\_\allowbreak{}customer} một dòng mỗi người; địa chỉ theo đơn đặt trên \texttt{fact\_\allowbreak{}order} \\
-\addlinespace
-Thiếu danh mục hoặc bản dịch & 610/32.951 sản phẩm thiếu tên; 2 danh mục không có bản dịch & Giữ khóa sản phẩm; \texttt{category\_\allowbreak{}pt}, \texttt{category\_\allowbreak{}en}, \texttt{category\_\allowbreak{}group} về \texttt{'Unknown'} \\
-\addlinespace
-Mốc thời gian thiếu hoặc đảo & Null: duyệt 160, bàn giao 1.783, giao khách 2.965. Đảo: bàn giao trước duyệt 1.359, trước mua 166; giao khách trước bàn giao 23 & Cột chính thức null khi đảo; giữ \texttt{raw\_\allowbreak{}*}; \texttt{ts\_\allowbreak{}inversion\_\allowbreak{}flag} = 1; measure thời gian chỉ dùng cột chính thức \\
-\addlinespace
-Review trùng hoặc dùng chung & 789 \texttt{review\_\allowbreak{}id} gắn nhiều đơn; 814 dòng thừa; 547 đơn có hơn một review & Giữ bản trả lời mới nhất; một review mỗi đơn; \texttt{shared\_\allowbreak{}review\_\allowbreak{}type}; measure review người bán loại \texttt{cross\_\allowbreak{}seller} \\
-\addlinespace
-Review tạo trước ngày nhận hàng & Không xóa & Giữ: review xấu khi hàng chưa tới là tín hiệu giao trễ \\
-\addlinespace
-Thanh toán lạ & 3 \texttt{not\_\allowbreak{}defined}; 9 giá trị 0; 2 kỳ trả góp 0; 387/98.665 đơn lệch quá 0,01 & \texttt{not\_\allowbreak{}defined} thành null, khóa $-1$; giữ số 0; không xóa đơn lệch \\
-\addlinespace
-Đơn nhiều người bán & 1.278/98.666 đơn & Không xóa; review của đơn không tính cho người bán; nhánh giao trễ vẫn tính \\
-\addlinespace
-Một mốc bàn giao cho cả đơn & 1.278 đơn & Mọi người bán trong đơn dùng chung mốc, cờ bàn giao trễ kém tin cậy hơn; nêu ở hạn chế \\
-\addlinespace
-Tháng thưa & 6 tháng dưới 1.000 đơn & Giữ trong kho; bộ lọc mặc định của ứng dụng là 2017-02 đến 2018-08 \\
-\addlinespace
-Zip dạng số & Độ dài tối thiểu 5 & Giữ \texttt{STRING} suốt pipeline để không mất số 0 đầu \\
-\end{longtable}
-}
-
-Ràng buộc \texttt{CHECK} trên Gold làm lệnh ghi thất bại nếu có dòng vi phạm (Bảng~\ref{tab:pl_check}). Ngoài ra, khóa grain và khóa ngoại là \texttt{NOT NULL}.
-
-\begin{table}[htbp]
-\centering
-\footnotesize
-\setlength{\tabcolsep}{3pt}
-\renewcommand{\arraystretch}{1.1}
-\caption{Ràng buộc \texttt{CHECK} trên các bảng fact}
-\label{tab:pl_check}
-\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.9cm}>{\raggedright\arraybackslash}p{3.3cm}>{\raggedright\arraybackslash}X@{}}
-\toprule
-\textbf{Bảng} & \textbf{Tên ràng buộc} & \textbf{Điều kiện} \\
-\midrule
-\texttt{fact\_\allowbreak{}order\_\allowbreak{}item} & \texttt{chk\_\allowbreak{}foi\_\allowbreak{}money} & \texttt{price}, \texttt{freight\_\allowbreak{}value} null hoặc $\ge 0$ \\
- & \texttt{chk\_\allowbreak{}foi\_\allowbreak{}flags} & Hai cờ trễ null hoặc thuộc $\{0, 1\}$ \\
-\addlinespace
-\texttt{fact\_\allowbreak{}order} & \texttt{chk\_\allowbreak{}fo\_\allowbreak{}amounts\_\allowbreak{}counts} & Ba cột tiền, \texttt{n\_\allowbreak{}items}, \texttt{n\_\allowbreak{}sellers} $\ge 0$ \\
- & \texttt{chk\_\allowbreak{}fo\_\allowbreak{}review} & Điểm null hoặc trong $[1, 5]$; \texttt{shared\_\allowbreak{}review\_\allowbreak{}type} hợp lệ và null cùng lúc với điểm \\
- & \texttt{chk\_\allowbreak{}fo\_\allowbreak{}flags} & Ba cờ null hoặc thuộc $\{0, 1\}$; \texttt{ts\_\allowbreak{}inversion\_\allowbreak{}flag} thuộc $\{0, 1\}$ \\
-\addlinespace
-\texttt{fact\_\allowbreak{}seller\_\allowbreak{}monthly} & \texttt{chk\_\allowbreak{}fsm\_\allowbreak{}totals} & Số đơn, số dòng hàng $\ge 1$; số hợp lệ không vượt số đặt; $\textit{gmv} \ge 0$; \texttt{cancel\_\allowbreak{}eligible} = \texttt{n\_\allowbreak{}orders\_\allowbreak{}placed}; \texttt{aov} null khi không có đơn hợp lệ \\
- & \texttt{chk\_\allowbreak{}fsm\_\allowbreak{}num\_\allowbreak{}den} & Mọi tử số $\ge 0$ và không vượt mẫu số \\
- & \texttt{chk\_\allowbreak{}fsm\_\allowbreak{}rates} & Mọi tỷ lệ null hoặc trong $[0, 1]$; \texttt{avg\_\allowbreak{}review} null hoặc trong $[1, 5]$ \\
-\bottomrule
-\end{tabularx}
-\end{table}
-
-Các kiểm tra in trong notebook chỉ cảnh báo, không làm Job dừng:
-\begin{itemize}
-  \item Đối soát $\textit{rows\_\allowbreak{}read} = \textit{rows\_\allowbreak{}loaded} + \textit{rows\_\allowbreak{}dropped\_\allowbreak{}by\_\allowbreak{}dedup} + \textit{rows\_\allowbreak{}rejected}$ cho từng bảng trong cùng \texttt{run\_\allowbreak{}id}.
-  \item Grain: số nhóm trùng khóa \texttt{MERGE} (kỳ vọng 0); số khóa trước, trong nguồn và sau khi nạp; số khóa trên Gold không còn trong nguồn.
-  \item Số dòng có \texttt{ts\_\allowbreak{}inversion\_\allowbreak{}flag} = 1 trên \texttt{silver.orders} và \texttt{fact\_\allowbreak{}order}; số nhóm review cùng khóa nhưng khác giá trị.
-  \item Tiền tố zip không trùng; phép nối địa lý không làm tăng dòng; tỷ lệ khớp tọa độ theo zip, theo thành phố và không khớp.
-  \item Bản dịch danh mục không trùng; \texttt{dim\_\allowbreak{}product} (trừ dòng $-1$) bằng \texttt{silver.products}; số sản phẩm \texttt{'Unknown'}.
-  \item Tổng \texttt{price} ở nguồn bằng tổng trên \texttt{fact\_\allowbreak{}order\_\allowbreak{}item} sau khi trừ dòng bị loại.
-  \item Trong các đơn đã giao, tỷ lệ thiếu một mốc giao không quá 5\%.
-\end{itemize}
-Mỗi bước nạp ghi một dòng vào \texttt{gold.etl\_\allowbreak{}audit} (cấu trúc ở PL.1): số dòng đọc, số dòng nạp, số dòng bị bỏ hẳn và, với fact, số khóa ngoại trỏ về $-1$.
-
-\phantomsection
-\label{pl:4}
-\subsection*{PL.4 Mã SQL năm phép OLAP và view \texttt{v\_\allowbreak{}seller\_\allowbreak{}features}}
-
-Các câu dưới đây chạy trong catalog \texttt{olist\_\allowbreak{}catalog} trên SQL Warehouse. Tỷ lệ luôn tính lại từ tử số và mẫu số; cờ null nằm ngoài mẫu số; member $-1$ bị loại khỏi phép nhóm. Ở câu slice, nhóm danh mục là tham số ràng buộc do ứng dụng truyền vào.
-
-\begin{lstlisting}[language=SQL,basicstyle={\scriptsize\ttfamily},numbers=none,caption={Roll-up (Q1): tỷ lệ bàn giao trễ theo vùng, bang, thành phố người bán}]
--- question: Is late handoff a regional or a local seller problem?
-
--- Null flags stay out of the denominator. Member -1 is not a place.
-
-WITH items AS (
-  SELECT
-    s.region_name,
-    s.state_code,
-    s.city_name,
-    i.seller_ship_late_flag
-  FROM gold.fact_order_item AS i
-  INNER JOIN gold.dim_seller AS s
-    ON i.seller_key = s.seller_key
-  WHERE i.seller_key <> -1
-)
-SELECT
-  region_name,
-  state_code,
-  city_name,
-  CASE
-    WHEN GROUPING(region_name) = 1 THEN 'all'
-    WHEN GROUPING(state_code) = 1 THEN 'region'
-    WHEN GROUPING(city_name) = 1 THEN 'state'
-    ELSE 'city'
-  END AS rollup_level,
-  SUM(CASE WHEN seller_ship_late_flag = 1 THEN 1 ELSE 0 END) AS late_items,
-  SUM(CASE WHEN seller_ship_late_flag IS NOT NULL THEN 1 ELSE 0 END) AS eligible_items,
-  CASE
-    WHEN SUM(CASE WHEN seller_ship_late_flag IS NOT NULL THEN 1 ELSE 0 END) > 0
-      THEN SUM(CASE WHEN seller_ship_late_flag = 1 THEN 1 ELSE 0 END)
-        / SUM(CASE WHEN seller_ship_late_flag IS NOT NULL THEN 1 ELSE 0 END)
-  END AS late_ship_rate
-FROM items
-GROUP BY ROLLUP (region_name, state_code, city_name)
-ORDER BY region_name, state_code, city_name;
-\end{lstlisting}
-
-\begin{lstlisting}[language=SQL,basicstyle={\scriptsize\ttfamily},numbers=none,caption={Drill-down (Q2): tỷ lệ review $\le 2$ theo năm, quý, tháng, ngày mua}]
--- question: Which month stands out for negative reviews along year, quarter, month, day?
-
--- Marketplace KPI: keep cross_seller. One row per purchase day. Drill the date columns.
-
-SELECT
-  d.year,
-  d.quarter,
-  d.month,
-  d.day_of_month,
-  d.full_date,
-  SUM(CASE WHEN o.negative_review_flag = 1 THEN 1 ELSE 0 END) AS negative_orders,
-  SUM(CASE WHEN o.negative_review_flag IS NOT NULL THEN 1 ELSE 0 END) AS reviewed_orders,
-  CASE
-    WHEN SUM(CASE WHEN o.negative_review_flag IS NOT NULL THEN 1 ELSE 0 END) > 0
-      THEN SUM(CASE WHEN o.negative_review_flag = 1 THEN 1 ELSE 0 END)
-        / SUM(CASE WHEN o.negative_review_flag IS NOT NULL THEN 1 ELSE 0 END)
-  END AS negative_review_rate
-FROM gold.fact_order AS o
-INNER JOIN gold.dim_date AS d
-  ON o.purchase_date_key = d.date_key
-WHERE d.date_key <> -1
-GROUP BY d.year, d.quarter, d.month, d.day_of_month, d.full_date
-ORDER BY d.full_date;
-\end{lstlisting}
-
-\begin{lstlisting}[language=SQL,basicstyle={\scriptsize\ttfamily},numbers=none,caption={Slice (Q3): tỷ lệ giao trễ theo người bán trong một nhóm danh mục}]
--- question: Within one category group, which sellers have the highest late-delivery rate?
-
--- late_delivery_flag is an order flag copied onto items. Count distinct orders.
-
-WITH orders_in_group AS (
-  SELECT DISTINCT
-    i.order_id,
-    i.seller_key,
-    i.late_delivery_flag
-  FROM gold.fact_order_item AS i
-  INNER JOIN gold.dim_product AS p
-    ON i.product_key = p.product_key
-  WHERE p.category_group = :category_group
-    AND i.seller_key <> -1
-)
-SELECT
-  s.seller_id,
-  s.seller_key,
-  s.state_code,
-  COUNT(DISTINCT CASE WHEN g.late_delivery_flag = 1 THEN g.order_id END) AS late_orders,
-  COUNT(DISTINCT CASE WHEN g.late_delivery_flag IS NOT NULL THEN g.order_id END) AS eligible_orders,
-  CASE
-    WHEN COUNT(DISTINCT CASE WHEN g.late_delivery_flag IS NOT NULL THEN g.order_id END) > 0
-      THEN COUNT(DISTINCT CASE WHEN g.late_delivery_flag = 1 THEN g.order_id END)
-        / COUNT(DISTINCT CASE WHEN g.late_delivery_flag IS NOT NULL THEN g.order_id END)
-  END AS late_delivery_rate
-FROM orders_in_group AS g
-INNER JOIN gold.dim_seller AS s
-  ON g.seller_key = s.seller_key
-GROUP BY s.seller_id, s.seller_key, s.state_code
-ORDER BY late_delivery_rate DESC, eligible_orders DESC;
-\end{lstlisting}
-
-\begin{lstlisting}[language=SQL,basicstyle={\scriptsize\ttfamily},numbers=none,caption={Dice (Q4): khách Norte/Nordeste, quý 1--2/2018, hàng cồng kềnh, theo bang người bán}]
--- question: For Norte and Nordeste customers, 2018 Q1-Q2, bulky goods, what are late and bad-review rates by seller state?
-
-
-WITH region_orders AS (
-  SELECT o.order_id
-  FROM gold.fact_order AS o
-  INNER JOIN gold.dim_date AS d
-    ON o.purchase_date_key = d.date_key
-  WHERE o.customer_region_name IN ('Norte', 'Nordeste')
-    AND d.year = 2018
-    AND d.quarter IN (1, 2)
-),
-bulky_sellers AS (
-  SELECT DISTINCT
-    i.order_id,
-    i.seller_key
-  FROM gold.fact_order_item AS i
-  INNER JOIN region_orders AS r
-    ON i.order_id = r.order_id
-  INNER JOIN gold.dim_product AS p
-    ON i.product_key = p.product_key
-  WHERE p.size_band = 'bulky'
-    AND i.seller_key <> -1
-)
-SELECT
-  s.state_code,
-  COUNT(DISTINCT CASE WHEN o.late_flag = 1 THEN b.order_id END) AS late_orders,
-  COUNT(DISTINCT CASE WHEN o.late_flag IS NOT NULL THEN b.order_id END) AS late_eligible_orders,
-  CASE
-    WHEN COUNT(DISTINCT CASE WHEN o.late_flag IS NOT NULL THEN b.order_id END) > 0
-      THEN COUNT(DISTINCT CASE WHEN o.late_flag = 1 THEN b.order_id END)
-        / COUNT(DISTINCT CASE WHEN o.late_flag IS NOT NULL THEN b.order_id END)
-  END AS late_delivery_rate,
-  COUNT(DISTINCT CASE
-    WHEN o.n_sellers = 1
-      AND o.shared_review_type IN ('none', 'same_seller')
-      AND o.negative_review_flag = 1
-      THEN b.order_id
-  END) AS negative_review_orders,
-  COUNT(DISTINCT CASE
-    WHEN o.n_sellers = 1
-      AND o.shared_review_type IN ('none', 'same_seller')
-      AND o.negative_review_flag IS NOT NULL
-      THEN b.order_id
-  END) AS review_eligible_orders,
-  CASE
-    WHEN COUNT(DISTINCT CASE
-      WHEN o.n_sellers = 1
-        AND o.shared_review_type IN ('none', 'same_seller')
-        AND o.negative_review_flag IS NOT NULL
-        THEN b.order_id
-    END) > 0
-      THEN COUNT(DISTINCT CASE
-        WHEN o.n_sellers = 1
-          AND o.shared_review_type IN ('none', 'same_seller')
-          AND o.negative_review_flag = 1
-          THEN b.order_id
-      END)
-        / COUNT(DISTINCT CASE
-          WHEN o.n_sellers = 1
-            AND o.shared_review_type IN ('none', 'same_seller')
-            AND o.negative_review_flag IS NOT NULL
-            THEN b.order_id
-        END)
-  END AS seller_negative_review_rate
-FROM bulky_sellers AS b
-INNER JOIN gold.fact_order AS o
-  ON b.order_id = o.order_id
-INNER JOIN gold.dim_seller AS s
-  ON b.seller_key = s.seller_key
-GROUP BY s.state_code
-ORDER BY s.state_code;
-\end{lstlisting}
-
-\begin{lstlisting}[language=SQL,basicstyle={\scriptsize\ttfamily},numbers=none,caption={Pivot (Q5): tỷ lệ bàn giao trễ nhóm danh mục $\times$ quý}]
--- question: After seeing seller state by quarter, which category groups drive late handoff by quarter?
-
--- Same late-handoff counts as the roll-up query, at category group x quarter, then pivoted.
-
-WITH rates AS (
-  SELECT
-    p.category_group,
-    d.quarter,
-    SUM(CASE WHEN i.seller_ship_late_flag = 1 THEN 1 ELSE 0 END) AS late_items,
-    SUM(CASE WHEN i.seller_ship_late_flag IS NOT NULL THEN 1 ELSE 0 END) AS eligible_items
-  FROM gold.fact_order_item AS i
-  INNER JOIN gold.dim_product AS p
-    ON i.product_key = p.product_key
-  INNER JOIN gold.dim_date AS d
-    ON i.purchase_date_key = d.date_key
-  WHERE i.seller_key <> -1
-    AND p.product_key <> -1
-    AND d.date_key <> -1
-  GROUP BY p.category_group, d.quarter
-),
-long_rates AS (
-  SELECT
-    category_group,
-    quarter,
-    CASE
-      WHEN eligible_items > 0 THEN late_items / eligible_items
-    END AS late_ship_rate
-  FROM rates
-)
-SELECT *
-FROM long_rates
-PIVOT (
-  FIRST(late_ship_rate)
-  FOR quarter IN (1 AS q1, 2 AS q2, 3 AS q3, 4 AS q4)
-)
-ORDER BY category_group;
-\end{lstlisting}
-
-\begin{lstlisting}[language=SQL,basicstyle={\scriptsize\ttfamily},numbers=none,caption={View \texttt{dss.v\_seller\_features}: đặc trưng người bán theo tháng cho M1}]
--- Feature view for the DSS. Gold tables only.
--- The DSS notebook wraps this SELECT in
--- CREATE OR REPLACE VIEW catalog.dss.v_seller_features.
--- Placeholders {catalog} and {gold} are filled from job widgets.
-
-WITH item_month AS (
-  SELECT
-    i.seller_key,
-    d.month_key,
-    p.category_group,
-    i.distance_km
-  FROM {catalog}.{gold}.fact_order_item AS i
-  INNER JOIN {catalog}.{gold}.dim_date AS d
-    ON i.purchase_date_key = d.date_key
-  INNER JOIN {catalog}.{gold}.dim_product AS p
-    ON i.product_key = p.product_key
-  WHERE i.seller_key <> -1
-    AND d.date_key <> -1
-    AND p.product_key <> -1
-),
-distance_by_month AS (
-  SELECT
-    seller_key,
-    month_key,
-    AVG(distance_km) AS avg_distance_km
-  FROM item_month
-  WHERE distance_km IS NOT NULL
-  GROUP BY seller_key, month_key
-),
-category_counts AS (
-  SELECT
-    seller_key,
-    month_key,
-    category_group,
-    COUNT(*) AS n_items
-  FROM item_month
-  GROUP BY seller_key, month_key, category_group
-),
-category_ranked AS (
-  SELECT
-    seller_key,
-    month_key,
-    category_group,
-    ROW_NUMBER() OVER (
-      PARTITION BY seller_key, month_key
-      ORDER BY n_items DESC, category_group ASC
-    ) AS rn
-  FROM category_counts
-)
-SELECT
-  f.seller_key,
-  f.seller_id,
-  f.month_key,
-  f.year_month,
-  f.n_orders_valid,
-  f.n_items_valid,
-  f.gmv,
-  f.late_ship_rate,
-  f.avg_review,
-  f.bad_experience_count,
-  f.bad_experience_eligible,
-  s.region_name,
-  s.has_closed_deal,
-  s.won_date,
-  AVG(f.late_ship_rate) OVER (
-    PARTITION BY f.seller_key
-    ORDER BY f.month_key
-    ROWS BETWEEN 2 PRECEDING AND CURRENT ROW
-  ) AS late_ship_rate_3m,
-  dist.avg_distance_km,
-  cat.category_group,
-  CASE
-    WHEN s.won_date IS NULL THEN NULL
-    ELSE DATEDIFF(MAKE_DATE(m.year, m.month, 1), s.won_date)
-  END AS seller_age_days
-FROM {catalog}.{gold}.fact_seller_monthly AS f
-INNER JOIN {catalog}.{gold}.dim_seller AS s
-  ON f.seller_key = s.seller_key
-INNER JOIN {catalog}.{gold}.dim_month AS m
-  ON f.month_key = m.month_key
-LEFT JOIN distance_by_month AS dist
-  ON f.seller_key = dist.seller_key
- AND f.month_key = dist.month_key
-LEFT JOIN category_ranked AS cat
-  ON f.seller_key = cat.seller_key
- AND f.month_key = cat.month_key
- AND cat.rn = 1
-WHERE f.seller_key <> -1
-  AND s.seller_key <> -1
-  AND m.month_key <> -1
-\end{lstlisting}
-
-\phantomsection
-\label{pl:5}
-\subsection*{PL.5 Tham số DSS, công thức M2 và schema \texttt{decision\_\allowbreak{}log}}
-
-Tham số mặc định nằm trong một tệp cấu hình duy nhất của Job DSS (Bảng~\ref{tab:pl_params}). Trừ $X$ và $N$ là ràng buộc cố định của bài toán, các giá trị còn lại là quy ước của nhóm, chưa được đo trên Olist; người dùng chỉnh được trong tab Giả định của trang Chọn chính sách.
-
-\begin{table}[htbp]
-\centering
-\footnotesize
-\setlength{\tabcolsep}{3pt}
-\renewcommand{\arraystretch}{1.1}
-\caption{Tham số mặc định của DSS}
-\label{tab:pl_params}
-\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{4.4cm}>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}X@{}}
-\toprule
-\textbf{Tham số} & \textbf{Mặc định} & \textbf{Ý nghĩa} \\
-\midrule
-$X$ & 10\% & Trần phần trăm GMV bị ảnh hưởng \\
-$N$ & 40 & Trần số người bán bị gắn cờ mỗi tháng \\
-\texttt{min\_\allowbreak{}orders} & 5 & Số đơn hợp lệ tối thiểu trong tháng để được xếp hạng \\
-Tháng chấm & 2018-08 & Tháng mới nhất có ít nhất 5 người bán đạt \texttt{min\_\allowbreak{}orders}; 2018-09 và 2018-10 quá thưa \\
-$\theta_1, \theta_2, \theta_3$ & 0,20; 0,35; 0,50 & Ngưỡng xác suất của hạng 1, 2, 3 trong P2 \\
-Khoảng cách ngưỡng & $+0{,}15$; $+0{,}30$ & $\theta_2 = \theta_1 + 0{,}15$, $\theta_3 = \theta_1 + 0{,}30$ khi tìm ngưỡng; $\theta_1 \le 0{,}70$ \\
-$e_1, e_2, e_3$ & 0,25; 0,50; 0,75 & Hiệu quả can thiệp theo hạng (Theo dõi; Cảnh báo kèm hỗ trợ; Tạm ngưng hiển thị) \\
-$e_{P1}$ & 0,50 & Hiệu quả can thiệp chung của P1 \\
-Ngưỡng KPI của P1 & 0,15; 3,5 & Gắn cờ khi tỷ lệ bàn giao trễ $\ge 0{,}15$ hoặc điểm review trung bình $\le 3{,}5$ \\
-$r$ & 0,5 & Tỷ lệ GMV của người bán bị gắn cờ chuyển sang người bán khác \\
-$s$ & 1,0 & Hệ số mùa vụ của nhu cầu tháng tới \\
-Sai số chia đôi & $10^{-4}$ & Điều kiện dừng khi tìm $\theta_1$ \\
-Số tháng kiểm thử M1 & 2 & Hai tháng cuối có nhãn trước tháng chấm \\
-\texttt{random\_\allowbreak{}state} & 42 & Hạt giống ngẫu nhiên của hồi quy logistic \\
-\bottomrule
-\end{tabularx}
-\end{table}
-
-\textbf{Công thức M2.} Với mỗi người bán $i$ trong bảng điểm của tháng chấm: $p_i$ là xác suất từ M1 (cắt về $[0, 1]$, thiếu thì bằng 0), $\bar{Q}_i$ là số đơn hợp lệ của tháng chấm, $\text{gmv}_i$ là GMV tháng chấm. Người bán đủ điều kiện khi $\bar{Q}_i \ge \texttt{min\_\allowbreak{}orders}$.
-\begin{itemize}
-  \item P0: không gắn cờ ai, $e_{k(i)} = 0$ với mọi $i$.
-  \item P1: gắn cờ người bán đủ điều kiện có tỷ lệ bàn giao trễ $\ge 0{,}15$ hoặc điểm review $\le 3{,}5$; người bán bị gắn cờ nhận $e_{P1}$.
-  \item P2: hạng $k(i)$ theo Phương trình~\eqref{eq:tier} cho người bán đủ điều kiện, hạng 0 cho người còn lại; người bán hạng $k \ge 1$ nhận $e_k$.
-  \item Cắt theo $N$: nếu số người bán bị gắn cờ vượt $N$, giữ $N$ người nặng nhất (theo $p_i$ với P2, theo tỷ lệ bàn giao trễ với P1, hòa thì theo \texttt{seller\_\allowbreak{}id}), những người bị bỏ về hạng 0.
-  \item Kết quả: $E[B] = \sum_i p_i \, \bar{Q}_i \, s \, (1 - e_{k(i)})$, tổng trên mọi người bán được chấm; $G = 100 \sum_{i \in F} \text{gmv}_i (1 - r) / \sum_i \text{gmv}_i$; $n_{\text{flag}} = |F|$. Phương án đạt khi $G \le X$ và $n_{\text{flag}} \le N$.
-  \item Khuyến nghị: trong các phương án khác P0 đạt cả hai ràng buộc, chọn phương án có $E[B]$ nhỏ nhất; nếu không có phương án nào đạt, ứng dụng báo rõ và không khuyến nghị.
-  \item Budget seeking: xếp người bán đủ điều kiện theo $p_i$ giảm dần, cộng dồn $\text{gmv}_i (1 - r)$ và lấy $k \le N$ lớn nhất còn $G \le X$; ngưỡng gợi ý $\theta_1$ bằng $p_i$ của người thứ $k$. Ràng buộc chặn là $N$ khi $k = N$, ngược lại là $X$.
-  \item Độ nhạy: tại ngưỡng gợi ý, nhân $e_k$ (kèm $e_{P1}$), $r$, $s$ với 0,8 và 1,2, tính lại $E[B]$, $G$ của P2 và kiểm tra phương án được khuyến nghị có đổi hay không.
-\end{itemize}
-
-\textbf{Bảng \texttt{dss.decision\_\allowbreak{}log}.} Job DSS tạo bảng rỗng; chỉ ứng dụng Streamlit ghi thêm dòng, mỗi dòng là một quyết định đã chốt (Bảng~\ref{tab:pl_decision_log}).
-
-\begin{table}[htbp]
-\centering
-\footnotesize
-\setlength{\tabcolsep}{3pt}
-\renewcommand{\arraystretch}{1.1}
-\caption{Cấu trúc bảng \texttt{dss.decision\_\allowbreak{}log}}
-\label{tab:pl_decision_log}
-\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{5.4cm}>{\raggedright\arraybackslash}p{2.2cm}>{\raggedright\arraybackslash}X@{}}
-\toprule
-\textbf{Cột} & \textbf{Kiểu} & \textbf{Ý nghĩa} \\
-\midrule
-\texttt{decision\_\allowbreak{}id} & STRING & UUID sinh lúc ghi \\
-\texttt{decided\_\allowbreak{}at} & TIMESTAMP & Thời điểm chốt \\
-\texttt{as\_\allowbreak{}of\_\allowbreak{}month} & STRING & Tháng chấm đang xem \\
-\texttt{policy\_\allowbreak{}code} & STRING & P0, P1 hoặc P2 \\
-\texttt{theta\_\allowbreak{}1}, \texttt{theta\_\allowbreak{}2}, \texttt{theta\_\allowbreak{}3} & DOUBLE & Ngưỡng hạng lúc chốt \\
-\texttt{e1}, \texttt{e2}, \texttt{e3}, \texttt{e\_\allowbreak{}p1} & DOUBLE & Hiệu quả giả định \\
-\texttt{late\_\allowbreak{}ship\_\allowbreak{}threshold}, \texttt{avg\_\allowbreak{}review\_\allowbreak{}threshold} & DOUBLE & Ngưỡng KPI của P1 \\
-\texttt{r}, \texttt{s} & DOUBLE & Tỷ lệ chuyển GMV, hệ số mùa vụ \\
-\texttt{min\_\allowbreak{}orders}, \texttt{n\_\allowbreak{}limit} & INT & Ngưỡng số đơn, trần $N$ \\
-\texttt{x\_\allowbreak{}limit} & DOUBLE & Trần $X$ \\
-\texttt{expected\_\allowbreak{}bad\_\allowbreak{}orders} & DOUBLE & $E[B]$ của phương án đã chốt \\
-\texttt{gmv\_\allowbreak{}affected\_\allowbreak{}pct} & DOUBLE & $G$ của phương án đã chốt \\
-\texttt{n\_\allowbreak{}sellers\_\allowbreak{}flagged} & INT & Số người bán bị gắn cờ \\
-\texttt{note} & STRING & Ghi chú của người quản lý, có thể null \\
-\bottomrule
-\end{tabularx}
-\end{table}
-
-\phantomsection
-\label{pl:6}
-\subsection*{PL.6 Hướng dẫn chạy lại hệ thống}
-
-\textbf{Điều kiện.} Workspace Databricks Free Edition có catalog \texttt{olist\_\allowbreak{}catalog} và một SQL Warehouse; Python 3 với các gói trong \texttt{src/\allowbreak{}frontend/\allowbreak{}requirements.txt} (\texttt{streamlit}, \texttt{databricks-sql-connector}, \texttt{pandas}, \texttt{numpy}, \texttt{plotly}, \texttt{sqlparse}); chín CSV Olist, hai CSV Marketing Funnel và bảng IBGE.
-
-\begin{enumerate}
-  \item \textit{Kết nối.} Khai báo \texttt{DATABRICKS\_\allowbreak{}SERVER\_\allowbreak{}HOSTNAME} (hoặc \texttt{DATABRICKS\_\allowbreak{}HOST}), \texttt{DATABRICKS\_\allowbreak{}HTTP\_\allowbreak{}PATH} và \texttt{DATABRICKS\_\allowbreak{}TOKEN}. Ứng dụng đọc lần lượt \texttt{st.secrets}, biến môi trường, rồi tệp \texttt{.env}. Khi chạy trên máy, sao \texttt{.env.example} thành \texttt{.env} và điền giá trị; không đưa \texttt{.env} hay \texttt{secrets.toml} vào kho mã.
-  \item \textit{Tải dữ liệu.} Upload CSV vào \texttt{/\allowbreak{}Volumes/\allowbreak{}olist\_\allowbreak{}catalog/\allowbreak{}bronze/\allowbreak{}raw/\allowbreak{}} theo ba thư mục \texttt{olist/}, \texttt{funnel/}, \texttt{ref/}.
-  \item \textit{Job ETL.} Tạo Job serverless \texttt{olist\_\allowbreak{}etl} theo \texttt{src/\allowbreak{}etl/\allowbreak{}olist\_\allowbreak{}etl.job.yml}: sáu task \texttt{setup} $\rightarrow$ \texttt{bronze} $\rightarrow$ \texttt{silver} $\rightarrow$ \texttt{gold\_\allowbreak{}dims} $\rightarrow$ \texttt{gold\_\allowbreak{}facts} $\rightarrow$ \texttt{fact\_\allowbreak{}seller\_\allowbreak{}monthly}, tham số \texttt{uc\_\allowbreak{}catalog}, các schema, \texttt{volume\_\allowbreak{}root}, ngày chốt \texttt{snapshot\_\allowbreak{}date} là 2018-10-17 và \texttt{run\_\allowbreak{}id} lấy mã lần chạy của Job. Chạy Job; kiểm tra \texttt{gold.etl\_\allowbreak{}audit} của lần chạy.
-  \item \textit{Job DSS.} Tạo Job serverless riêng \texttt{olist\_\allowbreak{}dss} theo \texttt{src/\allowbreak{}dss/\allowbreak{}dss\_\allowbreak{}job.yml}, chạy \texttt{src/\allowbreak{}dss/\allowbreak{}dss\_\allowbreak{}job.py}. Job tạo view \texttt{dss.v\_\allowbreak{}seller\_\allowbreak{}features}, ghi đè \texttt{seller\_\allowbreak{}risk\_\allowbreak{}score}, \texttt{policy\_\allowbreak{}scenario}, \texttt{model\_\allowbreak{}eval}, \texttt{model\_\allowbreak{}calibration}, \texttt{seller\_\allowbreak{}risk\_\allowbreak{}contrib} cho tháng 2018-08 và tạo \texttt{decision\_\allowbreak{}log} nếu chưa có.
-  \item \textit{Ứng dụng.} Từ thư mục gốc của kho mã chạy \texttt{python -m streamlit run src\textbackslash frontend\textbackslash app.py}. Bản triển khai công khai ở \url{https://olist-dw-dss.streamlit.app/}, đọc thông tin kết nối từ \texttt{st.secrets} của Streamlit Community Cloud.
-  \item \textit{Kiểm thử.} Chạy \texttt{python -m pytest src/tests} cho M2, phần sinh câu kết luận, thống kê và lớp truy vấn.
-\end{enumerate}
-
-Chạy lại Job ETL trên cùng dữ liệu không sinh thêm dòng Gold vì mọi bảng dùng \texttt{MERGE} theo grain; chạy lại Job DSS chỉ ghi đè các bảng mô hình, không đụng tới \texttt{decision\_\allowbreak{}log}.
-
-\phantomsection
-\label{pl:7}
-\subsection*{PL.7 Ảnh chụp màn hình ứng dụng Streamlit}
-
-Các ảnh dưới đây chụp từ bản triển khai \url{https://olist-dw-dss.streamlit.app/} với tham số mặc định, tháng chấm 2018-08; thanh bên đã được cắt bỏ. Trang Tổng quan kinh doanh và Chọn chính sách xem thêm ở Hình~\ref{fig:app_kpi} và Hình~\ref{fig:app_policy}; năm tab OLAP ở Hình~\ref{fig:olap_charts}.
-
-\begin{figure}[htbp]
-\centering
-\IfFileExists{images/shot_app_intro.png}{%
-  \includegraphics[width=0.9\textwidth]{images/shot_app_intro.png}%
-}{%
-  \fbox{\parbox{0.9\textwidth}{\centering\vspace{1.0cm}\textbf{[CẦN ẢNH]}~\texttt{images/shot\_\allowbreak{}app\_\allowbreak{}intro.png}\vspace{1.0cm}}}%
-}
-\caption{Trang Giới thiệu: ba KPI toàn sàn, hai ràng buộc $X$, $N$ và lối vào bốn trang câu hỏi}
-\label{fig:pl_shot_intro}
-\end{figure}
-
-\begin{figure}[htbp]
-\centering
-\IfFileExists{images/shot_kpi_trend.png}{%
-  \includegraphics[width=0.9\textwidth]{images/shot_kpi_trend.png}%
-}{%
-  \fbox{\parbox{0.9\textwidth}{\centering\vspace{1.0cm}\textbf{[CẦN ẢNH]}~\texttt{images/shot\_\allowbreak{}kpi\_\allowbreak{}trend.png}\vspace{1.0cm}}}%
-}
-\caption{Trang Tổng quan kinh doanh, tab Xu hướng: GMV và tỷ lệ đơn trải nghiệm xấu theo tháng}
-\label{fig:pl_shot_trend}
-\end{figure}
-
-\begin{figure}[htbp]
-\centering
-\IfFileExists{images/shot_kpi_where.png}{%
-  \includegraphics[width=0.9\textwidth]{images/shot_kpi_where.png}%
-}{%
-  \fbox{\parbox{0.9\textwidth}{\centering\vspace{1.0cm}\textbf{[CẦN ẢNH]}~\texttt{images/shot\_\allowbreak{}kpi\_\allowbreak{}where.png}\vspace{1.0cm}}}%
-}
-\caption{Trang Tổng quan kinh doanh, tab Xảy ra ở đâu: bản đồ bang, tỷ lệ theo vùng kèm khoảng tin cậy, nhóm hàng theo GMV}
-\label{fig:pl_shot_where}
-\end{figure}
-
-\begin{figure}[htbp]
-\centering
-\IfFileExists{images/shot_kpi_seller.png}{%
-  \includegraphics[width=0.9\textwidth]{images/shot_kpi_seller.png}%
-}{%
-  \fbox{\parbox{0.9\textwidth}{\centering\vspace{1.0cm}\textbf{[CẦN ẢNH]}~\texttt{images/shot\_\allowbreak{}kpi\_\allowbreak{}seller.png}\vspace{1.0cm}}}%
-}
-\caption{Trang Tổng quan kinh doanh, tab Seller: mức tập trung đơn xấu vào nhóm người bán tệ nhất}
-\label{fig:pl_shot_seller}
-\end{figure}
-
-\begin{figure}[htbp]
-\centering
-\IfFileExists{images/shot_kpi_dq.png}{%
-  \includegraphics[width=0.9\textwidth]{images/shot_kpi_dq.png}%
-}{%
-  \fbox{\parbox{0.9\textwidth}{\centering\vspace{1.0cm}\textbf{[CẦN ẢNH]}~\texttt{images/shot\_\allowbreak{}kpi\_\allowbreak{}dq.png}\vspace{1.0cm}}}%
-}
-\caption{Trang Tổng quan kinh doanh, tab Độ tin cậy dữ liệu: số đơn hợp lệ theo tháng, đơn nhiều người bán}
-\label{fig:pl_shot_dq}
-\end{figure}
-
-\begin{figure}[htbp]
-\centering
-\IfFileExists{images/shot_olap_adhoc.png}{%
-  \includegraphics[width=0.9\textwidth]{images/shot_olap_adhoc.png}%
-}{%
-  \fbox{\parbox{0.9\textwidth}{\centering\vspace{1.0cm}\textbf{[CẦN ẢNH]}~\texttt{images/shot\_\allowbreak{}olap\_\allowbreak{}adhoc.png}\vspace{1.0cm}}}%
-}
-\caption{Trang Phân tích đa chiều, tab Tự khám phá: chọn chỉ số và chiều để sinh truy vấn ad hoc}
-\label{fig:pl_shot_adhoc}
-\end{figure}
-
-\begin{figure}[htbp]
-\centering
-\IfFileExists{images/shot_risk_list.png}{%
-  \includegraphics[width=0.9\textwidth]{images/shot_risk_list.png}%
-}{%
-  \fbox{\parbox{0.9\textwidth}{\centering\vspace{1.0cm}\textbf{[CẦN ẢNH]}~\texttt{images/shot\_\allowbreak{}risk\_\allowbreak{}list.png}\vspace{1.0cm}}}%
-}
-\caption{Trang Cảnh báo seller, tab Danh sách: người bán xếp theo xác suất đơn xấu tháng tới}
-\label{fig:pl_shot_risk_list}
-\end{figure}
-
-\begin{figure}[htbp]
-\centering
-\IfFileExists{images/shot_risk_dist.png}{%
-  \includegraphics[width=0.9\textwidth]{images/shot_risk_dist.png}%
-}{%
-  \fbox{\parbox{0.9\textwidth}{\centering\vspace{1.0cm}\textbf{[CẦN ẢNH]}~\texttt{images/shot\_\allowbreak{}risk\_\allowbreak{}dist.png}\vspace{1.0cm}}}%
-}
-\caption{Trang Cảnh báo seller, tab Phân bố: phân bố xác suất so với ba ngưỡng hạng và đường cộng dồn đơn xấu dự kiến}
-\label{fig:pl_shot_risk_dist}
-\end{figure}
-
-\begin{figure}[htbp]
-\centering
-\IfFileExists{images/shot_policy_threshold.png}{%
-  \includegraphics[width=0.9\textwidth]{images/shot_policy_threshold.png}%
-}{%
-  \fbox{\parbox{0.9\textwidth}{\centering\vspace{1.0cm}\textbf{[CẦN ẢNH]}~\texttt{images/shot\_\allowbreak{}policy\_\allowbreak{}threshold.png}\vspace{1.0cm}}}%
-}
-\caption{Trang Chọn chính sách: thẻ so sánh P0, P1, P2 và tab Ngưỡng nào tối ưu}
-\label{fig:pl_shot_policy_threshold}
-\end{figure}
-
-\begin{figure}[htbp]
-\centering
-\IfFileExists{images/shot_policy_assumptions.png}{%
-  \includegraphics[width=0.9\textwidth]{images/shot_policy_assumptions.png}%
-}{%
-  \fbox{\parbox{0.9\textwidth}{\centering\vspace{1.0cm}\textbf{[CẦN ẢNH]}~\texttt{images/shot\_\allowbreak{}policy\_\allowbreak{}assumptions.png}\vspace{1.0cm}}}%
-}
-\caption{Trang Chọn chính sách, tab Giả định: ngưỡng hạng, hiệu quả can thiệp, phản ứng thị trường và hai ràng buộc cố định}
-\label{fig:pl_shot_policy_assumptions}
-\end{figure}
-
-\begin{figure}[htbp]
-\centering
-\IfFileExists{images/shot_policy_trust_2.png}{%
-  \includegraphics[width=0.9\textwidth]{images/shot_policy_trust_2.png}%
-}{%
-  \fbox{\parbox{0.9\textwidth}{\centering\vspace{1.0cm}\textbf{[CẦN ẢNH]}~\texttt{images/shot\_\allowbreak{}policy\_\allowbreak{}trust\_\allowbreak{}2.png}\vspace{1.0cm}}}%
-}
-\caption{Trang Chọn chính sách: kết quả lần chạy Job gần nhất và khung chốt phương án ghi vào \texttt{decision\_\allowbreak{}log}}
-\label{fig:pl_shot_policy_commit}
-\end{figure}
-
-\begin{figure}[htbp]
-\centering
-\IfFileExists{images/shot_app_method.png}{%
-  \includegraphics[width=0.9\textwidth]{images/shot_app_method.png}%
-}{%
-  \fbox{\parbox{0.9\textwidth}{\centering\vspace{1.0cm}\textbf{[CẦN ẢNH]}~\texttt{images/shot\_\allowbreak{}app\_\allowbreak{}method.png}\vspace{1.0cm}}}%
-}
-\caption{Trang Dữ liệu \& phương pháp: bối cảnh dữ liệu, người dùng và định nghĩa chỉ số}
-\label{fig:pl_shot_method}
-\end{figure}
-
-\clearpage
-\phantomsection
-\label{pl:8}
-\subsection*{PL.8 Tiến trình thực hiện và các thay đổi thiết kế chính}
-
-Nhóm làm theo vòng lặp \textit{prototyping}: mỗi bước kết thúc bằng một sản phẩm chạy được trên Databricks rồi mới sang bước sau (Bảng~\ref{tab:pl_progress}).
-
-\begin{table}[htbp]
-\centering
-\footnotesize
-\setlength{\tabcolsep}{3pt}
-\renewcommand{\arraystretch}{1.1}
-\caption{Các bước thực hiện và sản phẩm}
-\label{tab:pl_progress}
-\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.8cm}>{\raggedright\arraybackslash}p{4.0cm}>{\raggedright\arraybackslash}X@{}}
-\toprule
-\textbf{Bước} & \textbf{Nội dung} & \textbf{Sản phẩm} \\
-\midrule
-1 & Chốt phạm vi, tải dữ liệu, thử nền tảng & Kho mã, dữ liệu Olist và Marketing Funnel trên Volume; kiểm tra Unity Catalog, Jobs và Git folder trên Free Edition \\
-2 & Profiling, chọn đề tài, câu hỏi và KPI & Bảng vấn đề chất lượng dữ liệu, tiêu chí khả thi, mười câu hỏi Q1--Q10, định nghĩa trải nghiệm xấu, $X$ và $N$ \\
-3 & Thiết kế kho dữ liệu & Grain ba fact, bảy dimension, bus matrix, ERD, từ điển cột, ánh xạ nguồn--đích, ràng buộc \texttt{CHECK} \\
-4 & ETL Bronze--Silver--Gold & Sáu notebook, Job \texttt{olist\_\allowbreak{}etl}, \texttt{gold.etl\_\allowbreak{}audit} và các kiểm tra in trong notebook \\
-5 & OLAP và trang phân tích & Năm câu SQL OLAP, truy vấn ad hoc, trang Tổng quan kinh doanh và Phân tích đa chiều \\
-6 & DSS & View đặc trưng, M1, M2, Job \texttt{olist\_\allowbreak{}dss}, trang Cảnh báo seller và Chọn chính sách, \texttt{decision\_\allowbreak{}log} \\
-7 & Tích hợp, kiểm thử, triển khai & Bộ \texttt{pytest}, trang Dữ liệu \& phương pháp, bản triển khai trên Streamlit Community Cloud \\
-8 & Báo cáo và thuyết trình & Báo cáo, slide và buổi trình bày \\
-\bottomrule
-\end{tabularx}
-\end{table}
-
-Trong quá trình làm, một số lựa chọn ban đầu được thay đổi khi có thêm bằng chứng (Bảng~\ref{tab:pl_changes}).
-
-\begin{table}[htbp]
-\centering
-\footnotesize
-\setlength{\tabcolsep}{3pt}
-\renewcommand{\arraystretch}{1.1}
-\caption{Các thay đổi thiết kế chính và lý do}
-\label{tab:pl_changes}
-\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{4.0cm}>{\raggedright\arraybackslash}X@{}}
-\toprule
-\textbf{Phương án ban đầu} & \textbf{Phương án cuối} & \textbf{Lý do} \\
-\midrule
-Kho trên PostgreSQL & Lakehouse Medallion trên Databricks, Gold là kho Kimball & Một nền tảng cho lưu trữ, xử lý, phân quyền và lập lịch; tránh giữ hai kho \\
-\addlinespace
-Nạp tăng dần ở mọi lớp & Bronze, Silver nạp đầy đủ và ghi đè; Gold dùng \texttt{MERGE} & Dữ liệu tĩnh; vẫn giữ grain, khóa thay thế, SCD và tính idempotent ở Gold \\
-\addlinespace
-Bước DSS là task cuối của Job ETL & Job DSS tách riêng & Tách vòng đời nạp kho khỏi vòng đời mô hình; Job ETL không ghi schema \texttt{dss} \\
-\addlinespace
-Dashboard Power BI và ứng dụng DSS riêng & Một ứng dụng Streamlit cho KPI, OLAP và DSS & Một giao diện xuyên suốt bốn pha ra quyết định, ghi được quyết định; Power BI để hướng phát triển \\
-\addlinespace
-Tháng chấm là tháng lớn nhất trong dữ liệu & Cố định tháng 2018-08 & 2018-09 và 2018-10 quá thưa, bảng điểm chỉ còn một người bán \\
-\addlinespace
-Năm trang ứng dụng & Sáu trang, thêm Dữ liệu \& phương pháp & Người xem cần định nghĩa chỉ số, nguồn dữ liệu và giới hạn của mô hình ngay trong ứng dụng \\
-\addlinespace
-Mã quyết định dạng số tăng dần & UUID dạng chuỗi & Sinh mã ngay trong ứng dụng, không cần đọc mã lớn nhất trước khi ghi \\
-\addlinespace
-Review gán cho mọi người bán của đơn & Phân loại \texttt{shared\_\allowbreak{}review\_\allowbreak{}type}, measure người bán loại đơn nhiều người bán và \texttt{cross\_\allowbreak{}seller} & Không xác định được điểm review thuộc người bán nào; nhánh giao trễ vẫn tính nên người bán không thoát chỉ số \\
-\bottomrule
-\end{tabularx}
-\end{table}
 
 \end{document}
 
