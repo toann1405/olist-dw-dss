@@ -4,7 +4,7 @@ A seller-performance data warehouse and decision support system for the Olist ma
 
 ## Architecture
 
-![High-level architecture](docs/images/high_level_architecture.drawio.png)
+![High-level architecture](docs/images/High-Level-Architecture-BigData.drawio.png)
 
 CSV files from Kaggle are uploaded by hand into a Unity Catalog Volume. Databricks serverless jobs load them as Bronze (raw overwrite) → Silver (clean overwrite) → Gold (Kimball star, `MERGE`). A **separate** DSS job scores sellers (M1) and simulates policies (M2) into schema `dss`. One local Streamlit app reads `gold` and `dss` through a Databricks SQL Warehouse and appends `dss.decision_log`. Power BI is future work.
 

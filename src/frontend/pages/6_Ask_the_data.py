@@ -27,6 +27,7 @@ from lib.ask_chat import (
     WELCOME,
     answer_question,
     format_frame,
+    is_numeric_series,
     user_message,
 )
 from lib.ui import LATE, NAVY, apply_theme
@@ -40,7 +41,7 @@ def _numeric_columns(frame: pd.DataFrame) -> list[str]:
     return [
         str(col)
         for col in frame.columns
-        if str(col).lower() not in _TIME_COLS and pd.api.types.is_numeric_dtype(frame[col])
+        if str(col).lower() not in _TIME_COLS and is_numeric_series(frame[col])
     ]
 
 
@@ -99,7 +100,7 @@ def _render_details(message: dict[str, Any], index: int, dev_mode: bool) -> None
     if not has_table and not has_notes and not (dev_mode and message.get("dev_detail")):
         return
 
-    with st.expander("Xem chi tiết"):
+    with st.expander("Xem chi tiết & SQL"):
         if has_table:
             st.dataframe(
                 format_frame(frame, message.get("unit")),
@@ -142,16 +143,35 @@ def _render_details(message: dict[str, Any], index: int, dev_mode: bool) -> None
             st.code(str(message["raw_answer"]))
 
 
+def _render_user(content: str) -> None:
+    safe_html = escape(content or "").replace("\n", "<br>")
+    st.markdown(
+        f"<div class='ask-user-row'><div class='ask-user-bubble'>{safe_html}</div></div>",
+        unsafe_allow_html=True,
+    )
+
+
 def _render_assistant(message: dict[str, Any], index: int, dev_mode: bool) -> None:
     st.markdown(message.get("content") or "")
     badge = message.get("badge") or ""
     if badge:
         bg = "#e4eeed" if message.get("tier") == "tier_1" else "#fef3c7"
         fg = "#1b7f79" if message.get("tier") == "tier_1" else "#b45309"
+        meta_parts: list[str] = []
+        if message.get("row_count"):
+            meta_parts.append(f"{message['row_count']} dòng")
+        if message.get("elapsed_ms") is not None:
+            meta_parts.append(f"{message['elapsed_ms']} ms")
+        stat_html = (
+            f"<span class='ask-meta-stat'>{' · '.join(escape(p) for p in meta_parts)}</span>"
+            if meta_parts
+            else ""
+        )
         st.markdown(
-            f"<span style='background:{bg};color:{fg};padding:2px 8px;"
-            f"border-radius:999px;font-size:0.8rem;font-weight:600;'>"
-            f"{escape(badge)}</span>",
+            f"<div class='ask-meta-row'>"
+            f"<span style='background:{bg};color:{fg};padding:3px 10px;"
+            f"border-radius:999px;font-size:0.78rem;font-weight:600;'>"
+            f"{escape(badge)}</span>{stat_html}</div>",
             unsafe_allow_html=True,
         )
 
@@ -159,46 +179,94 @@ def _render_assistant(message: dict[str, Any], index: int, dev_mode: bool) -> No
     if isinstance(frame, pd.DataFrame) and not frame.empty and not message.get("error"):
         chart = _build_chart(frame, message.get("unit"), message.get("metric_name"))
         if chart is not None:
-            st.plotly_chart(chart, width="stretch", key=f"ask_chart_{index}")
+            with st.container(border=True):
+                st.plotly_chart(chart, width="stretch", key=f"ask_chart_{index}")
         elif len(frame) > 1 or len(frame.columns) > 1:
             preview = frame.head(PREVIEW_ROWS)
-            st.dataframe(
-                format_frame(preview, message.get("unit")),
-                width="stretch",
-                hide_index=True,
-                height=min(280, 36 * (len(preview) + 1) + 8),
-                key=f"ask_preview_{index}",
-            )
-            if len(frame) > PREVIEW_ROWS:
-                st.caption(f"Đang xem {PREVIEW_ROWS} / {len(frame)} dòng.")
+            with st.container(border=True):
+                st.dataframe(
+                    format_frame(preview, message.get("unit")),
+                    width="stretch",
+                    hide_index=True,
+                    height=min(280, 36 * (len(preview) + 1) + 8),
+                    key=f"ask_preview_{index}",
+                )
+                if len(frame) > PREVIEW_ROWS:
+                    st.caption(f"Đang xem {PREVIEW_ROWS} / {len(frame)} dòng.")
 
     _render_details(message, index, dev_mode)
 
 
-def _sidebar() -> bool:
-    st.sidebar.button("Cuộc trò chuyện mới", key="new_llm_chat", on_click=_clear_chat)
+def _sidebar() -> None:
     st.sidebar.markdown("**Trợ lý có thể làm gì**")
     st.sidebar.caption(CAN_DO)
-    st.sidebar.markdown("**Không làm được**")
+    st.sidebar.markdown("**Giới hạn dữ liệu**")
     st.sidebar.caption(CANNOT_DO)
-    return bool(st.sidebar.toggle("Chế độ dev", value=False, key="ask_dev_mode"))
 
 
 def _clear_chat() -> None:
     st.session_state[_MESSAGES] = []
 
 
+def _render_hero() -> None:
+    pills = ("GMV", "AOV", "Số đơn", "Tỷ lệ hủy", "Tỷ lệ giao trễ", "09/2016 – 10/2018")
+    pills_html = "".join(f"<span class='ask-topic-pill'>{escape(item)}</span>" for item in pills)
+    st.markdown(
+        "<div class='ask-hero'>"
+        "<div class='ask-hero-icon'>✦</div>"
+        "<div class='ask-hero-title'>Hỏi dữ liệu Olist</div>"
+        f"<div class='ask-hero-sub'>{escape(WELCOME)}</div>"
+        f"<div class='ask-topic-pills'>{pills_html}</div>"
+        "</div>",
+        unsafe_allow_html=True,
+    )
+
+
 def _clicked_example() -> str | None:
-    for index, sample in enumerate(EXAMPLE_QUESTIONS):
-        if st.button(sample, key=f"sample_q_{index}", width="stretch"):
-            return sample
-    return None
+    chosen: str | None = None
+    total = len(EXAMPLE_QUESTIONS)
+    paired_end = total - (total % 2)
+    with st.container():
+        st.markdown("<div class='ask-suggestions-anchor'></div>", unsafe_allow_html=True)
+        st.markdown("<div class='ask-suggest-label'>Gợi ý câu hỏi</div>", unsafe_allow_html=True)
+        for start in range(0, paired_end, 2):
+            cols = st.columns(2, gap="small")
+            for offset in (0, 1):
+                index = start + offset
+                sample = EXAMPLE_QUESTIONS[index]
+                with cols[offset]:
+                    if st.button(sample, key=f"sample_q_{index}", width="stretch"):
+                        chosen = sample
+        if total % 2 == 1:
+            last_idx = total - 1
+            last_sample = EXAMPLE_QUESTIONS[last_idx]
+            if st.button(last_sample, key=f"sample_q_{last_idx}", width="stretch"):
+                chosen = last_sample
+    return chosen
+
+
+def _render_topbar() -> None:
+    left, right = st.columns([4.2, 1.5], vertical_alignment="center")
+    with left:
+        st.markdown(
+            "<div><div class='ask-topbar-title'>Ask the data</div>"
+            "<div class='ask-topbar-sub'>Đơn hàng Olist 09/2016 – 10/2018 · Số liệu do kho dữ liệu tính</div></div>",
+            unsafe_allow_html=True,
+        )
+    with right:
+        st.button(
+            "＋ Trò chuyện mới",
+            key="new_llm_chat_header",
+            on_click=_clear_chat,
+            width="stretch",
+        )
+    st.markdown("<div style='border-bottom:1px solid #E8DFCC;margin:0.35rem 0 0.85rem;'></div>", unsafe_allow_html=True)
 
 
 def render(settings: Any = None) -> None:
     del settings
     st.markdown(CHAT_CSS, unsafe_allow_html=True)
-    dev_mode = _sidebar()
+    _sidebar()
 
     if not get_deepseek_api_key():
         st.warning(
@@ -208,19 +276,25 @@ def render(settings: Any = None) -> None:
         st.stop()
 
     messages: list[dict[str, Any]] = st.session_state.setdefault(_MESSAGES, [])
-    for index, message in enumerate(messages):
-        with st.chat_message(message["role"]):
-            if message["role"] == "assistant":
-                _render_assistant(message, index, dev_mode)
-            else:
-                st.write(message.get("content") or "")
+    header_slot = st.empty()
+    if messages:
+        with header_slot.container():
+            _render_topbar()
 
+    for index, message in enumerate(messages):
+        if message["role"] == "assistant":
+            with st.chat_message("assistant", avatar=":material/auto_awesome:"):
+                _render_assistant(message, index, False)
+        else:
+            with st.chat_message("user"):
+                _render_user(message.get("content") or "")
+
+    empty_slot = st.empty()
     question = ""
     if not messages:
-        with st.chat_message("assistant"):
-            st.markdown(WELCOME)
-        st.caption("Một vài câu hỏi gợi ý")
-        question = _clicked_example() or ""
+        with empty_slot.container():
+            _render_hero()
+            question = _clicked_example() or ""
 
     typed = st.chat_input(CHAT_PLACEHOLDER)
     if not question and typed and typed.strip():
@@ -229,19 +303,19 @@ def render(settings: Any = None) -> None:
     if not question:
         return
 
+    if not messages:
+        empty_slot.empty()
+        with header_slot.container():
+            _render_topbar()
+
     messages.append(user_message(question))
     with st.chat_message("user"):
-        st.write(question)
-    with st.chat_message("assistant"):
-        with st.status("Đang hiểu câu hỏi…", expanded=False) as status:
-            status.update(label="Đang truy vấn dữ liệu…")
+        _render_user(question)
+    with st.chat_message("assistant", avatar=":material/auto_awesome:"):
+        with st.spinner("Đang truy vấn kho dữ liệu…"):
             reply = answer_question(question, messages[:-1], ask_data)
-            if reply.get("error"):
-                status.update(label="Chưa trả lời được", state="error", expanded=False)
-            else:
-                status.update(label="Đã có kết quả", state="complete", expanded=False)
         messages.append(reply)
-        _render_assistant(reply, len(messages) - 1, dev_mode)
+        _render_assistant(reply, len(messages) - 1, False)
 
 
 if __name__ == "__main__":

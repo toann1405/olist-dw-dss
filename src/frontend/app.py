@@ -108,11 +108,16 @@ def render_sidebar() -> None:
         unsafe_allow_html=True,
     )
     filters_off = False
+    is_ask_page = False
     try:
         path = str(st.context.url).rstrip("/")
+        is_ask_page = path.endswith("/ask")
         filters_off = path.endswith(("/olap", "/risk", "/policy", "/method", "/ask"))
     except Exception:
         filters_off = False
+    if is_ask_page:
+        st.sidebar.caption("Trợ lý AI truy vấn trực tiếp kho dữ liệu.")
+        return
     if filters_off:
         st.sidebar.caption("Trang này không dùng bộ lọc.")
     try:
@@ -218,14 +223,7 @@ def main() -> None:
             url_path="method",
         ),
     }
-    show_ask_page = False
-    if is_llm_chat_enabled():
-        show_ask_page = st.sidebar.toggle(
-            "Ask the data",
-            value=True,
-            key="demo_show_llm_chat",
-            help="Show or hide the Ask the data page during demos (ENABLE_LLM_CHAT).",
-        )
+    show_ask_page = is_llm_chat_enabled()
     if show_ask_page:
         ask_page = importlib.import_module("pages.6_Ask_the_data")
         pages["ask"] = st.Page(

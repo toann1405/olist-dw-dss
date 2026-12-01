@@ -125,11 +125,13 @@ def test_example_click_adds_user_message_and_renders_badge(monkeypatch):
     app.run(timeout=60)
     assert app.exception == []
     assert app.chat_input[0].placeholder == "Hỏi về doanh thu, đơn hàng, seller..."
-    assert app.sidebar.toggle(key="ask_dev_mode").value is False
+    assert len(app.sidebar.toggle) == 0
 
     app.button(key="sample_q_0").click().run(timeout=60)
     assert app.exception == []
     assert seen == [EXAMPLE_QUESTIONS[0]]
+    # Starter suggestion buttons must be hidden once a question is picked
+    assert not any(btn.key == "sample_q_0" for btn in app.button)
     messages = app.session_state["llm_chat_messages"]
     assert messages[0]["role"] == "user"
     assert messages[0]["content"] == EXAMPLE_QUESTIONS[0]
