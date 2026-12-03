@@ -30,25 +30,6 @@ def _keep(key: str, options: list[str]) -> None:
         st.session_state[key] = ALL
 
 
-def _select_months(start: str, end: str) -> None:
-    st.session_state["filter_month_from"] = start
-    st.session_state["filter_month_to"] = end
-
-
-def _month_presets(months: list[str]) -> dict[str, tuple[str, str]]:
-    """Named ranges. A year preset uses the first and last month that has orders."""
-    presets: dict[str, tuple[str, str]] = {}
-    if DENSE_FROM in months and DENSE_TO in months:
-        presets["Đủ dữ liệu"] = (DENSE_FROM, DENSE_TO)
-    for year in ("2017", "2018"):
-        chosen = [item for item in months if item.startswith(f"{year}-")]
-        if chosen:
-            presets[year] = (chosen[0], chosen[-1])
-    if months:
-        presets["Toàn bộ"] = (months[0], months[-1])
-    return presets
-
-
 def _dropdown(host, label: str, options: list[str], key: str, disabled: bool) -> None:
     """Native select. The sidebar used to open each filter as a button list."""
     if not options:
@@ -124,35 +105,17 @@ def render_sidebar() -> None:
         regions = _labels(db.query(*queries.regions()), "region_name")
         _keep("filter_region", regions)
         months = db.query(*queries.months())["year_month"].dropna().astype(str).tolist()
-        presets = _month_presets(months)
-        default = presets.get("Đủ dữ liệu") or presets.get("Toàn bộ")
+        if DENSE_FROM in months and DENSE_TO in months:
+            default = (DENSE_FROM, DENSE_TO)
+        elif months:
+            default = (months[0], months[-1])
+        else:
+            default = None
         if default:
             if st.session_state.get("filter_month_from") not in months:
                 st.session_state["filter_month_from"] = default[0]
             if st.session_state.get("filter_month_to") not in months:
                 st.session_state["filter_month_to"] = default[1]
-        st.sidebar.caption("Khoảng thời gian")
-        grid = (st.sidebar.columns(2), st.sidebar.columns(2))
-        slots = (grid[0][0], grid[0][1], grid[1][0], grid[1][1])
-        for slot, name in zip(slots, ("Đủ dữ liệu", "2017", "2018", "Toàn bộ")):
-            bounds = presets.get(name)
-            active = (
-                bounds is not None
-                and st.session_state.get("filter_month_from") == bounds[0]
-                and st.session_state.get("filter_month_to") == bounds[1]
-            )
-            button_args = {}
-            if bounds is not None:
-                button_args["on_click"] = _select_months
-                button_args["args"] = bounds
-            slot.button(
-                name,
-                key=f"preset_{name}",
-                disabled=filters_off or bounds is None,
-                type="primary" if active else "secondary",
-                width="stretch",
-                **button_args,
-            )
         with st.sidebar.form("global_filters"):
             _dropdown(st, "Từ tháng", months, "filter_month_from", filters_off)
             _dropdown(st, "Đến tháng", months, "filter_month_to", filters_off)
